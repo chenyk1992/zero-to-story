@@ -13,6 +13,7 @@
 | 角色/IP、产品、服装、版式 | [视觉资产](../../visual-design-creator/SKILL.md)：实际图/key/版本/用途，不规划全片 |
 | 喜剧/剧情稿 | [编剧](../../short-drama-screenwriter/SKILL.md)：指定节拍/可拍稿，不接管广告 |
 | MG/产品功能动效 | [MG](../../mg-voiceover-animation-generator/SKILL.md)：指定文案与镜头事实，多镜不套Presenter单机位 |
+| 复古实物拼贴代码动效段 | [复古拼贴动效](../../retro-collage-motion-film/SKILL.md)：指定文案、实物素材与配色范围，返回渲染视频及源码，不接管广告全片主张 |
 | 连续数字人口播 | [Presenter](../../virtual-presenter/SKILL.md)：指定口播/角色/声音，保持其4～15秒、同镜续段真实尾帧条件 |
 | 逐字稿副镜头 | [B-roll](../../transcript-broll-planner/SKILL.md)：当前语义窗口，保留其专业约束 |
 | 歌词/歌曲/器乐 | [音乐](../../music-video-creator/SKILL.md)：实际采用音频、窗口和来源；可见演唱时带回逐句时序与声源依据，不新建整片MV |
@@ -49,4 +50,4 @@
 
 读取最新 Canvas 的参数与素材连线，按[生成前审核](ad-collaboration.md#广告与宣传片的分阶段协作)核对当前 Panel 的完整实际输入，处理关键冲突并确认 readiness，再按[共享规则](../../../../guides/ai-system-prompt.md#唯一执行入口)在已有授权范围内创建请求。本地 Comfy 的 queued 请求由 worker 执行，pending_agent 请求由具备真实工具的会话领取；保留 request_id 与 execution_snapshot。执行状态未明时按共享规则核对原请求；成功媒体的内容修订和成片检查见[后期与验收](finishing-and-review.md)。缺少工具时说明受影响的制作环节。
 
-全部生成段时长与 Panel 合计、目标片长对应；旧素材或后期插段用编辑清单记录实际采用窗口和成片位置。按锁定时长设计每个 Panel 的动作与结构；确需调整时长、增加生成段或变速时，回广告主责确定后更新计划。按交付要求核对 24fps 帧对齐差异。
+全部生成段时长与 Panel 合计、目标片长对应；真实界面录屏、截图动画或代码渲染插段按[产出通道预检](ad-direction.md#产出通道预检生成画面与真实界面代码渲染)与[共同文字交接](../../canvas-workspace/references/creative-handoff.md#逐项文字与时间)在编辑清单记录实际采用窗口、脱敏状态和成片位置，不伪造视频生成 run。按锁定时长设计每个 Panel 的动作与结构；确需调整时长、增加生成段或变速时，回广告主责确定后更新计划。按交付要求核对 24fps 帧对齐差异。

@@ -8,7 +8,7 @@
 
 | 需求 | 按需方法，不转主责 |
 | --- | --- |
-| 产品主角、材质/结构与品牌视觉 | [产品展示](product-showcase-direction.md)，先选一个可见事件，再发展摄影、图形和声音 |
+| 产品主角、材质/结构与品牌视觉 | [产品展示](product-showcase-direction.md)，先选一个可见事件，再发展摄影、图形和声音；具体机位视场与商业布光可查[摄影与布光参考](../../zero-to-story/references/camera-and-lighting-direction.md) |
 | 剧情中卖点直接造成一次可见状态倒置 | [反转广告创意](twist-ad-ideation.md)负责创意搜索与自筛；反转机制与商品因果仍在[通用反转](../../short-drama-screenwriter/references/reversal-design.md)与[产品因果](product-causality.md) |
 | 动态字体、主体与图形共演 | [构图与字体](../../mg-voiceover-animation-generator/references/composition-and-typography.md)，广告保留文案、主张与全片计划 |
 | 字形/排字或包装材料仍不具体 | [字形选型](../../visual-design-creator/references/type-and-layout-choices.md)、[包装风格](../../visual-design-creator/references/packaging-style-directions.md)，在已定整体方向内形成设计；不重写品牌标准字或已定文案 |
@@ -21,6 +21,19 @@
 | 对称复古童话 | [空间风格](../../zero-to-story/references/symmetric-storybook-style.md)，用户颜色/媒介/画幅优先 |
 | 海报/IP网格 | [静态版式](../../visual-design-creator/references/poster-grid-layout.md)与[八类动效](../../visual-design-creator/references/layout-motion-handoff.md) |
 | 参考广告/替换 | [分析变更](../../video-deconstruct-analyzer/references/recreation-change-plan.md)，只改授权项 |
+| 软件/网页/App 真实界面演示或混合产品片 | 按下方[产出通道预检](#产出通道预检生成画面与真实界面代码渲染)划分生成段与真实界面/代码渲染段，精确界面文字与操作按[共同文字交接](../../canvas-workspace/references/creative-handoff.md#逐项文字与时间)处理 |
+
+## 产出通道预检：生成画面与真实界面/代码渲染
+
+商业短片进入详细分镜前，当需求涉及数字产品、SaaS/网页/移动端界面、数据看板或高精度版式时，先按以下五项事实判断产出通道（普通纯真人剧情或实物 TVC 直接走生成通道，无需额外询问）：
+
+1. **画面主角**：真人表演、实景环境、物理材质光影主导 → 倾向 **视频生成通道**（H3 + Canvas）；真实软件界面、交互流程、数据图表或精确排版主导 → 倾向 **真实界面录屏 / 确定性代码渲染通道**。
+2. **保真精度**：界面文案、数字指标、UI 控件与品牌版式要求分毫不差 → 不能交由视频生成模型重绘（生成画面内小字与精确 UI 易漂移），须使用真实界面素材或代码逐帧渲染。
+3. **素材前提**：真实界面/代码复刻必须已有可截图或可录屏的真实页面/产品状态（公开数据核准后使用，客户/内部/密钥等敏感数据在采集前脱敏冻结，视觉字体/色板/圆角沿用产品自身设计规范）；若产品尚无真实界面、仅有概念想法，说明限制后退回概念示意生成或 MG 图形隐喻（[mg-voiceover-animation-generator](../../mg-voiceover-animation-generator/SKILL.md)），不冒充实机演示。
+4. **帧级卡点与可编辑源码要求**：要求逐帧确定性卡点、可复现源码交付时，核对当前项目已接入的代码渲染能力范围（如复古实物拼贴走 [retro-collage-motion-film](../../retro-collage-motion-film/SKILL.md)，实验与数据可视化走 [vibe-knowledge-film](../../vibe-knowledge-film/SKILL.md)）；超出既有工具能力的复杂 2.5D UI 工程如实说明缺口与实机录屏后期替代方案，不虚构未接入渲染器。
+5. **投放用途决定开场形态**：官网首屏注重静音自明与前 3 秒出产品核心画面；应用商店预览优先展示真实核心操作；发布会大屏留出阅读与呼吸余量；社媒信息流强化开场钩子与清晰字幕。
+
+**双通道混合接力**：同一支产品宣传片可组合两条通道——真人使用场景、品牌情绪与概念空间走 H3 生成通道，屏幕内的精确操作与数据面板走真实录屏/代码渲染后期通道，在 `ad_plan` 镜头表中逐镜标明通道归属并在最终时间线合成。定形态时先简报倾向与边界，核完可用界面素材后再锁定分镜落点。
 
 ## 开放式构思
 

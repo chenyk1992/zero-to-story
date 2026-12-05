@@ -33,9 +33,9 @@ description: 短剧四阶段端到端制作：从题材与分集大纲/剧本（
 
 ## 阶段 3：分镜与片段提示词
 
-- 按 [分镜规划与片段提示词](references/storyboard-planning.md) 制作分镜表；跨生成段的上一段末镜与下一段首镜避免同一人物同角度直切，用有剧情依据的听者反应、道具特写或场景全景过渡。
-- 按其中「片段提示词」模板，为每个生成单元带入角色、场景与道具参考（写明各自提供角色外观/当前状态、空间陈设或道具状态，不把多视图排版带入画面），台词逐字沿用剧本。
-- 提示词可直接写入当前画布（[canvas-workspace](../canvas-workspace/SKILL.md)）视频节点草稿或协同 [h3-prompt-writing](../h3-prompt-writing/SKILL.md) 定稿，不另建冗余的独立提示词文档。
+- 按 [分镜规划与片段提示词](references/storyboard-planning.md) 制作分镜表；跨生成段的上一段末镜与下一段首镜避免同一人物同角度直切，用有剧情依据的听者反应、道具特写或场景全景过渡。细化机位视场与打光时按需读[摄影与布光参考](../zero-to-story/references/camera-and-lighting-direction.md)。
+- 按其中「片段创作简报」整理每个生成单元的角色、场景与道具参考用途（写明各自提供角色外观/当前状态、空间陈设或道具状态，不把多视图排版带入画面），台词逐字沿用剧本；夜戏、偏色与复杂物理防崩按需查[静帧前置与防崩要点](../h3-prompt-writing/references/static-plate-and-stability.md)。
+- 目标节点为本地 Comfy MiniMax H3（`provider=comfy`）时，将单 Panel 简报协同 [h3-prompt-writing](../h3-prompt-writing/SKILL.md) 编译为严格的英文三/六字段 H3 提示词后再写入画布（[canvas-workspace](../canvas-workspace/SKILL.md)）视频节点 `data.prompt`（中文简报可保存在规划或节点 `content` 供审阅，不直接冒充 H3 正式 `data.prompt`）；用户明确选用支持自由中文提示词的其他视频后端或仅要求中文分镜稿时按对应口径交付，不另建冗余文档。
 
 ## 阶段 4：视频生成与合成
 
@@ -45,4 +45,4 @@ description: 短剧四阶段端到端制作：从题材与分集大纲/剧本（
 
 ## 能力边界
 
-如有不属于本 Skill 的其他需求（如独立品牌广告、独立歌曲 MV、热点采集与抖音发布），按 [Skill 路由](../../../guides/ai-skill-routing.md) 选择对应主责 Skill。
+如有不属于本 Skill 的其他需求（如独立品牌广告、独立歌曲 MV 与抖音发布），按宿主自动加载的对应专能 Skill 描述及[共享生产规则](../../../guides/ai-system-prompt.md#职责与最小交接)移交对应主责 Skill。

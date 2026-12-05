@@ -26,7 +26,7 @@ description: 创作广告、品牌/企业/活动宣传片和电商物料，结�
 
 ## 创作与按需路由
 
-1. 接收产品/品牌资料、受众/目的、范围、用户语言/时长/画幅/媒介/声音及露出策略。事实、条件、观察与未知分开；照片不证明功效、折扣、价格或活动。只问影响当前结果的缺口。
+1. 接收产品/品牌资料、受众/目的、投放场景、范围、用户语言/时长/画幅/媒介/声音及露出策略。事实、条件、观察与未知分开；照片不证明功效、折扣、价格或活动。涉及软件、网页、App 或数据面板展示时，先按[产出通道预检](references/ad-direction.md#产出通道预检生成画面与真实界面代码渲染)区分视频生成段与真实界面/代码渲染段并说明各自边界；只问影响当前结果的缺口。
 2. 按[整体风格](../zero-to-story/references/style-selection.md)结合品牌目的、产品事实与用户想法推荐方向，已有风格直接深化；授权直接完成时选择并说明依据。用[广告导演](references/ad-direction.md)发展脚本与分镜；参考研究读[来源方法](../zero-to-story/references/reference-research.md)，地域对白读[语言适配](../short-drama-screenwriter/references/overseas-dialogue.md)。产品推动剧情读[产品因果](references/product-causality.md)，需要反转时读[通用反转](../short-drama-screenwriter/references/reversal-design.md)或[反转广告创意](references/twist-ad-ideation.md)，喜剧读[喜剧写作](../short-drama-screenwriter/references/sitcom-writing.md)。
 3. 唇妆读[美妆](references/beauty-product-direction.md)，服装读[时装](references/fashion-direction.md)，身份/IP/产品/版式委托[静态资产](../visual-design-creator/SKILL.md)。人物含跨镜配角按[固定文字](../zero-to-story/references/creative-assets.md#人物与场景文本锚点)记录在 ad_plan；已决定制作完整角色图时使用[统一模板](../zero-to-story/assets/character_card_prompt.template.md)，保留单角色 16:9 三视图与 1–2 张半身变化。其他导演方法返回当前广告事实。
 4. 本阶段采用稿是唯一创作源；需要保存用[ad_plan模板](assets/ad_plan.template.md)。已有画布按[当前版本协调](../canvas-workspace/references/creative-handoff.md#当前版本协调)保存唯一项目主源，明确用户新编辑先合并再同步，只有受影响Panel更新。

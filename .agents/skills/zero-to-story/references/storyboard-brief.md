@@ -46,9 +46,10 @@
 - 每个实际版本按共享规则做一次内容验收；仅下游需要时从 `ACCEPT` 视频提取真实尾帧。
 - 完整成片只对已接受的 Canvas 输出做确定性媒体处理；`match-cut` 是剪辑关系。淡化、黑场和声音桥接须由单个 Clip 完整持有，或在最终时间线中以已确认的确定性处理实现，不触发生成模型。
 
-## 项目模板
+## 项目模板（按体量分级选用）
 
-从 [storyboard_brief.template.md](../assets/storyboard_brief.template.md) 创建项目文件。模板是可复制的成品骨架；本 reference 只解释字段语义、节奏和检查规则，不再维护第二份模板正文。
+- **轻量短片档**（`<= 5` 个 Panel、单场景或简单双场景、无复杂原著线索追踪的原创短片）：直接使用 [storyboard_lite.template.md](../assets/storyboard_lite.template.md)，保留场景可读稿、固定文本锚点与单张合并分镜生成计划表，无需填写下文完整的覆盖矩阵、6-Beat 映射表与 `creative_blueprint.json`（仍遵守跨 Panel 边界契约与三项硬门）。
+- **完整工程档**（`> 5` 个 Panel、长篇/多集改编或跨场次伏笔状态链项目）：从 [storyboard_brief.template.md](../assets/storyboard_brief.template.md) 创建项目文件。模板是可复制的成品骨架；本 reference 只解释完整工程档的字段语义、节奏和检查规则，不再维护第二份模板正文。
 
 ## 导演创作检查
 

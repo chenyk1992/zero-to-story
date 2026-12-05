@@ -36,7 +36,7 @@
 - **会怎样被看见和听见：** 一个来自当前内容的场景/乐句/产品事件，说明人物与环境怎样呈现、节奏与声音如何配合。克制表达、强烈动作或大胆视觉均可被推荐，不以低运动作为共同默认。
 - **后续如何发展：** 这一方向会怎样影响场景设计、剧本的可见表达、表演、分镜、文字和声音；相关实际能力尚未核实的部分保持候选，不承诺可精确实现。
 
-根据内容选择可见的美术与声画关系：科幻可明亮清洁或粗粝，国漫可克制或夸张，慢歌也可用强烈视觉。需要深化时取[视觉风格分支](visual-style-profiles.md)、[对称童话](symmetric-storybook-style.md)或 MV 的[视觉方法](../../music-video-creator/references/style-library.md)的相关部分。
+根据内容选择可见的美术与声画关系：科幻可明亮清洁或粗粝，国漫可克制或夸张，慢歌也可用强烈视觉。需要深化时取[视觉风格分支](visual-style-profiles.md)、[对称童话](symmetric-storybook-style.md)、[摄影机位与导演机制](camera-and-lighting-direction.md)或 MV 的[视觉方法](../../music-video-creator/references/style-library.md)的相关部分；点名多位导演或相邻风格混搭时，先按反例机制核对相容性，采用“一主机制锁基线＋借用不冲突维度”，不在同一镜头混入互斥的景深、遮挡或光照要求。
 
 选中标题/图形包装主导方向后，可按需用[字形与排字选型](../../visual-design-creator/references/type-and-layout-choices.md)、[包装材料与能量](../../visual-design-creator/references/packaging-style-directions.md)深化；声音与动作、文字或情绪的关系可用[声音互动](../../music-video-creator/references/sound-image-interaction.md)。它们是整体方向内的具体设计资源，不让未选包装覆盖故事美术，也不为风格自动指定配乐或镜头变化。
 

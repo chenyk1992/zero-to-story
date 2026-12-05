@@ -33,16 +33,16 @@ description: 将灵感、小说、剧本或短剧交接转成影视故事板、�
 | 参考作品研究、选题或改编依据 | 按需读[参考研究](references/reference-research.md)，研究成果返回当前主源 |
 | 历史、科普或知识解说稿 | 委托[narration-writer](../narration-writer/SKILL.md)完成事实与旁白；影视重现由本入口统筹，MG/B-roll/Presenter 保留专业范围 |
 | 剧本、改编与叙事声音 | 读[剧本与改编层](references/script-adaptation.md)；已选旁白与对白混合时按需读[混合叙事](references/mixed-narration-direction.md)，再进入故事板设计 |
-| 故事板与导演设计 | 读[故事板与导演工作台](references/storyboard-production.md)，需要把事件发展成具体拍法时读[镜头表现示例](references/expressive-direction.md)，填字段时查[故事板结构](references/storyboard-brief.md) |
+| 故事板与导演设计 | 读[故事板与导演工作台](references/storyboard-production.md)，需要把事件发展成具体拍法时读[镜头表现示例](references/expressive-direction.md)，需要细化导演机制、机位视场与布光时读[摄影与布光参考](references/camera-and-lighting-direction.md)，填字段时查[故事板结构](references/storyboard-brief.md) |
 | 只修改某个 Panel 的拍法 | 读[局部改拍](references/storyboard-production.md#局部改拍)，依据当前创作源修改，保留未受影响的剧情、对白和 ID |
 | 下一集复用人物，或角色有别名、年龄与服装变化 | 读[角色身份与造型复用](references/creative-assets.md#角色身份与造型复用)，先匹配故事身份，再选择本镜适用的资产 |
 | 宫崎骏／吉卜力启发的手绘动画，或未来科幻短片与参考图 | 按需读[视觉风格参考](references/visual-style-profiles.md)的对应分支，将具体美术规则写回风格与资产字段；项目采用方法涵盖 miyazaki-inspired-animation / future-sci-fi-cinematic-generator |
-| 都市赛璐璐 / City Pop 或中式仙宫空间的风格设计 | 读同一[风格参考](references/visual-style-profiles.md)的对应分支，落实运动、空间和声音；按当前作品范围交付 |
+| 都市赛璐璐 / City Pop、中式仙宫，或观察式纪实/日常非虚构的风格设计 | 读同一[风格参考](references/visual-style-profiles.md)的对应分支，落实运动、空间、自然光空气感与声音；按当前作品范围交付 |
 | 风格化3D、国漫块面或带绘画表面的3D | 读同一参考的[3D分支](references/visual-style-profiles.md#风格化3d与混合叙事)，声音分工另按混合叙事 |
 | 细化当前镜头的动作或表演 | 仅按需要读[动作导演参考](references/action-direction.md)或[表演导演参考](references/performance-direction.md)，再写回已有的 Setup、状态与转场字段 |
 | 多人、反打、出入口、遮挡或复杂走位 | 读[复杂场面调度](references/blocking-direction.md)，稳定场景位置后再转为各机位画面关系 |
 | 为已锁定画面制作配乐 | 保持本故事流程，只复用[音乐方向的锁定画面分支](../music-video-creator/references/music-direction.md#锁定画面配乐)，保留画面、对白与动作时点 |
-| 完整故事生产的结构化蓝图 | 从故事板编译时读[创作蓝图](references/creative-blueprint.md) |
+| 完整故事生产的结构化蓝图（仅完整工程档） | 长篇改编、多场景复杂线索或 `> 5` 个 Panel 的项目从完整故事板编译时读[创作蓝图](references/creative-blueprint.md)；`<= 5` 个 Panel 的简单原创短片默认走轻量档，免建蓝图 |
 | 角色图、分镜板、关键帧 | 只在准备相应资产时读[视觉资产](references/creative-assets.md) |
 | 单 Panel 提示词和生成交接 | 输入准备好后读[Panel 交接](references/panel-execution.md)，调用 [h3-prompt-writing](../h3-prompt-writing/SKILL.md) |
 | 实际结果验收或成片 | 结果可用后读[视频验收](references/video-qc.md) |
@@ -50,14 +50,16 @@ description: 将灵感、小说、剧本或短剧交接转成影视故事板、�
 ## 创作与交付步骤
 
 1. **先写成立的戏，再设计镜头。** 小说或梗概先按[场景剧本](references/script-adaptation.md#从故事到场景剧本)发展观看价值、人物目标、阻力、选择和后果，完成当前范围的场景稿与一次针对性修订。已有可拍剧本直接继承；局部改拍从采用稿取事实。按[交流、停顿与呼吸](references/performance-direction.md#交流停顿与呼吸)安排接话与反应，按[连续场景分段](references/storyboard-production.md#连续场景的分段)保护完整动作、对白、句尾和声音关系。
-2. **记录可执行计划。** 使用[故事板模板](assets/storyboard_brief.template.md)保存创作正文；`creative_blueprint.json` 按 [v2 规范](references/creative-blueprint.md)编译结构化索引。局部交付使用相应范围。
-3. **准备必要资产。** 完整蓝图先做静态预检，按报错修正后复核。按[角色图用途](references/creative-assets.md#角色设定图)决定复用、新建或仅用固定文字；已决定制作[完整设定图](assets/character_card_prompt.template.md)时保留三视图与半身变化规格。分镜板和关键帧按当前 Panel 控制需要准备，`planning_only` 保持规划用途。实际资产做一次用途检查。
+2. **按体量分级记录可执行计划（渐进披露）。**
+   - **轻量短片档（默认用于 `<= 5` 个 Panel、单场景或简单双场景、无复杂原著线索回收的原创短片或局部试拍）**：使用[轻量故事板模板](assets/storyboard_lite.template.md)在一张合并表中记录可读场景稿、角色/场景固定锚点、Setup 与 Panel 生成计划，免填覆盖矩阵、复杂度预算表、6-Beat 映射表及整章 `creative_blueprint.json`。
+   - **完整工程档（用于 `> 5` 个 Panel、长篇小说/多集改编、跨场次伏笔与状态链追踪，或用户明确要求完整账本时）**：使用[完整故事板模板](assets/storyboard_brief.template.md)保存创作正文，并按 [v2 规范](references/creative-blueprint.md)编译 `creative_blueprint.json` 做静态预检。
+3. **准备必要资产。** 启用完整工程档时先运行蓝图静态预检，按报错修正后复核。按[角色图用途](references/creative-assets.md#角色设定图)决定复用、新建或仅用固定文字；已决定制作[完整设定图](assets/character_card_prompt.template.md)时保留三视图与半身变化规格。分镜板和关键帧按当前 Panel 控制需要准备，`planning_only` 保持规划用途。实际资产做一次用途检查。
 4. **写提示词并交接。** 将已确定的单 Panel 事实交给 H3 Skill，把返回提示词与素材、参数原样交给 [canvas-workspace](../canvas-workspace/SKILL.md)。每个 Panel 对应一个视频节点。已有授权覆盖时按共享规则执行；只要草稿时停在保存。
 5. **处理实际结果。** 按视频验收做一次结论。下游需要精确首帧时，才从已接受视频提取真实尾帧。用户要求完整成片或先做有声故事板预演时，可使用 `python -m lfo.media.story_edit`（`lfo.story.preview.v1` Animatic 或 `lfo.story.edit.v1` 确定性后期，支持接缝过渡、J/L-cut、混音避让、响度对齐与字幕/净版输出）完成确定性后期和一次最终视听检查。
 
 各引用中的 "STEP 1 / STEP 3" 即上述第 1 步（先写成立的戏再设计镜头，含 operation、布局与资产计划锁定）与第 3 步（准备必要资产）。[创作蓝图](references/creative-blueprint.md)的"编译顺序"是第 1–2 步内部的子流程，编号独立，不与上述步骤对应。
 
-完整故事生产的静态预检命令：
+完整工程档的蓝图静态预检命令：
 
 ~~~powershell
 ./.venv/Scripts/python.exe .agents/skills/zero-to-story/scripts/validate_creative_blueprint.py <creative_blueprint.json>

@@ -4,7 +4,7 @@
 
 歌曲到来或换版后按[内部复核](music-timeline.md#实际歌曲到来后的内部复核)更新声音依据与相关表达，导演层继续在已选方向内创作。
 
-按需复用[反转](../../short-drama-screenwriter/references/reversal-design.md)、[喜剧拍法](../../zero-to-story/references/sitcom-direction.md)、[表演](../../zero-to-story/references/performance-direction.md)、[时间效果](../../zero-to-story/references/time-effects-direction.md)、[对称空间](../../zero-to-story/references/symmetric-storybook-style.md)、[海报/网格动效](../../visual-design-creator/references/layout-motion-handoff.md)。方法写入现有Shot/音乐响应，不补商品或影视蓝图，保持已采用歌窗口。
+按需复用[反转](../../short-drama-screenwriter/references/reversal-design.md)、[喜剧拍法](../../zero-to-story/references/sitcom-direction.md)、[表演](../../zero-to-story/references/performance-direction.md)、[时间效果](../../zero-to-story/references/time-effects-direction.md)、[对称空间](../../zero-to-story/references/symmetric-storybook-style.md)、[摄影机位与导演机制](../../zero-to-story/references/camera-and-lighting-direction.md)、[海报/网格动效](../../visual-design-creator/references/layout-motion-handoff.md)。方法写入现有Shot/音乐响应，不补商品或影视蓝图，保持已采用歌窗口。
 
 先写一句作品主张：从歌曲开头到结尾，观众的感受或理解发生什么变化。选择能发展的视觉母题，如人物关系、物件、空间、光线或动作。歌词可由表演、叙事、隐喻或反差表达；纯表演、纯意象和器乐片都成立。
 

@@ -1,5 +1,16 @@
 # 来源说明
 
+## 2026-12-06 导演机制、摄影布光、静帧防崩与纪实分支补强
+
+只读对照 [tomatoparkdao/omniailab-ai-director](https://github.com/tomatoparkdao/omniailab-ai-director/tree/5b75e76a9cf5ddb450be41153b1ebb09d90108b0) 固定版本 `5b75e76a9cf5ddb450be41153b1ebb09d90108b0`（根 `LICENSE` 为 MIT，Copyright (c) 2026 OmniAiLab / developer: Mochiball；子文档含署名与禁止未经授权复制尾注，故仅提炼通用导演与工程方法自主重写，未复制其原文、预设卡片、案例文本、配图或代码资产）。
+
+本项目自主整理落地的内容：
+- [摄影机位、视场角、布光与导演机制参考](camera-and-lighting-direction.md)：六维导演取舍与相邻拍法“反例”区分、一主一借混搭纪律、作品类型→场景→人物→剧情四级收窄选型、视场角可观察结果与光线七要素；
+- [静帧前置与复杂生成防崩要点](../../h3-prompt-writing/references/static-plate-and-stability.md)：特殊光学/夜戏压暗裁天空/印刷字前置到静帧、混合动画动静质感分权与同场稳定光线句、正向色彩与参考图干扰关停、画框坐标及门窗/手部正向点检；
+- [剧本与改编层](script-adaptation.md)、[通用反转](../../short-drama-screenwriter/references/reversal-design.md)与[视觉风格参考](visual-style-profiles.md)：补充尝试失败的信息增量、避免无价值转变的“惰性反转”以及观察式纪实日常非虚构分支；商业数字产品片的双通道预检写入广告导演方法。
+
+未采纳项：OmniAiLab 云端画布与第三方模型路由、中文 16 段视频提示词块序、每镜强制生首帧走 I2V、八阶段固定词硬审批门禁、3D 导演台米制坐标 JSON、黑画面音轨驱动歌唱口型，以及绑定商业许可限制的 Remotion 动效工程包。生产入口、三项关键硬门与 H3 英文三/六字段契约保持不变。
+
 ## 2026-10-22 创作表现补强
 
 第三轮继续依据以下本地来源自主展开风格化3D、都市运动与仙宫空间生活关系，所有新配方为原创规划。去掉固定重置/发声比例不等于丢弃媒介差异；本轮把具体轮廓、材质、运动及节奏选择写回既有风格参考、模板和H3交接，不承诺静态图或原包案例已经证明本项目视频效果。
