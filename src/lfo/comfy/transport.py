@@ -214,7 +214,7 @@ class _LazyReadySession:
         if name == "run_workflow":
             self.submission_attempted = True
         try:
-            return self.session.call(name, args, timeout=timeout)
+            result = self.session.call(name, args, timeout=timeout)
         except McpCallError:
             if name not in self._BEFORE_SUBMISSION or self.startup_attempted or self.submission_attempted:
                 raise
@@ -224,6 +224,19 @@ class _LazyReadySession:
                 raise
             self.session = self.stack.enter_context(_start_offline_session(self.config, info))
             return self.session.call(name, args, timeout=timeout)
+        if (
+            name == "validate_workflow"
+            and isinstance(result, dict)
+            and result.get("valid") is not True
+            and not self.startup_attempted
+            and not self.submission_attempted
+        ):
+            self.startup_attempted = True
+            info = self.session.call("server_info")
+            if not _running(info, self.config):
+                self.session = self.stack.enter_context(_start_offline_session(self.config, info))
+                return self.session.call(name, args, timeout=timeout)
+        return result
 
 
 @contextmanager
@@ -333,7 +346,7 @@ def preflight_workflow(
     workflow: dict[str, Any], workflow_path: pathlib.Path, session: ComfyToolSession,
     *, inspect_nodes: bool = False,
 ) -> None:
-    """Validate once; inspect VDN policy compatibility and optional diagnostics."""
+    """Validate workflow structure, optional node schemas, and Comfy MCP preflight."""
     schemas: dict[str, dict[str, Any]] = {}
     for node_id, node in workflow.items():
         if not isinstance(node, dict) or not isinstance(node.get("class_type"), str):
@@ -341,9 +354,7 @@ def preflight_workflow(
         name = node["class_type"]
         if not isinstance(node.get("inputs"), dict):
             raise ExecutorError(f"工作流节点 {node_id} 输入无效")
-        # VDN auto-policy fields must not be silently ignored by older nodes.
-        # Keep the lightweight path for all other node types.
-        if not inspect_nodes and name != "ApplyVDNH3":
+        if not inspect_nodes:
             continue
         if name not in schemas:
             try:
@@ -361,11 +372,6 @@ def preflight_workflow(
                 continue
             schema = schemas[name].get(key)
             choices = schema.get("choices") if schema else None
-            if name == "ApplyVDNH3" and key in {"branch_weights", "retain_buffers"}:
-                if not isinstance(choices, list) or value not in choices:
-                    raise ExecutorError(
-                        f"Comfy VDN 节点不支持 {key}={value!r}；请核对新版 ComfyUI-VDN-H3 安装，不能忽略内存策略"
-                    )
             if isinstance(choices, list) and choices and value not in choices:
                 raise ExecutorError(f"Comfy 节点 {name}.{key} 的选项不受支持：{value!r}")
     try:

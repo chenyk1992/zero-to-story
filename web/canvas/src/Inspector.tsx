@@ -729,7 +729,7 @@ function FriendlySnapshot({ title, values }: { title: string; values: Record<str
 }
 
 function friendlyKey(key: string): string {
-  const labels: Record<string, string> = { duration: '时长', aspect_ratio: '画幅比例', megapixels: '像素预算', fps: '帧率', model: '模型', mode: '模式', provider: '生成方式', first_frame: '首帧', last_frame: '尾帧', reference_images: '图片参考', reference_videos: '视频参考', reference_audios: '音频参考', reference_image: '图片参考', reference_video: '视频参考', reference_audio: '音频参考', sampler_profile: '采样配置', steps: '采样步数', seed: '随机种子', reference_image_size: '参考图尺寸', speaker: '声音角色', language: '语言', tempo: '语速', instruct: '语音风格指令', max_new_tokens: '最大新 token 数' };
+  const labels: Record<string, string> = { duration: '时长', aspect_ratio: '画幅比例', megapixels: '像素预算', fps: '帧率', model: '模型', mode: '模式', provider: '生成方式', first_frame: '首帧', last_frame: '尾帧', reference_images: '图片参考', reference_videos: '视频参考', reference_audios: '音频参考', reference_image: '图片参考', reference_video: '视频参考', reference_audio: '音频参考', sampler_profile: '采样配置', steps: '采样步数', video_decode: '视频解码方式', seed: '随机种子', reference_image_size: '参考图尺寸', speaker: '声音角色', language: '语言', tempo: '语速', instruct: '语音风格指令', max_new_tokens: '最大新 token 数' };
   return labels[key] || key.replace(/_/g, ' ');
 }
 

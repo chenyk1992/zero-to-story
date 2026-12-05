@@ -146,3 +146,43 @@ def test_conflicting_local_targets_are_rejected(monkeypatch):
     monkeypatch.setenv("LFO_COMFY_MCP_URL", "http://127.0.0.1:8189")
     with pytest.raises(transport.ExecutorError, match="冲突"):
         transport.load_runtime_config(base_url="http://127.0.0.1:8188")
+
+
+def test_offline_cached_validate_failure_launches_existing_comfy_and_retries(monkeypatch, tmp_path):
+    from lfo.comfy import admission
+
+    monkeypatch.setattr(transport, "_start_offline_session", transport._owned_offline_session)
+    workspace = tmp_path / "desktop" / "ComfyUI"
+    venv = workspace.parent / "standalone-env" / "Scripts"
+    venv.mkdir(parents=True)
+    (venv / "python.exe").write_bytes(b"python")
+
+    first = FakeSession([{"valid": False, "error_count": 1}, info(running=False, workspace=workspace)])
+    second = FakeSession([
+        info(running=False, workspace=workspace),
+        {"ok": True},
+        info(running=True, workspace=workspace),
+        {"valid": True},
+    ])
+    sessions = iter([first, second])
+    monkeypatch.setattr(transport, "_session", lambda *a, **k: next(sessions))
+    monkeypatch.setattr(admission, "state_directory", lambda: tmp_path / "state")
+
+    with transport.ready_session(transport.RuntimeConfig()) as active:
+        assert active.call("validate_workflow", {"workflow_path": "frozen.json"}) == {"valid": True}
+    assert second.calls[1][0] == "launch_comfyui"
+    assert second.calls[-1] == ("validate_workflow", {"workflow_path": "frozen.json"})
+
+
+def test_online_validate_failure_returns_original_result_without_launch(monkeypatch):
+    invalid = {"valid": False, "error_count": 1, "errors": [{"code": "unknown_enum_value"}]}
+    first = FakeSession([invalid, info(running=True)])
+    monkeypatch.setattr(transport, "_session", lambda *a, **k: first)
+
+    with transport.ready_session(transport.RuntimeConfig()) as active:
+        assert active.call("validate_workflow", {"workflow_path": "frozen.json"}) == invalid
+    assert first.calls == [
+        ("validate_workflow", {"workflow_path": "frozen.json"}),
+        ("server_info", None),
+    ]
+

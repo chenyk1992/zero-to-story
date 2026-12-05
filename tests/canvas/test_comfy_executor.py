@@ -154,7 +154,7 @@ def test_prepare_r2v_preserves_typed_reference_slots(tmp_path: pathlib.Path) -> 
         if isinstance(node, dict)
     )
 
-@pytest.mark.parametrize("profile,steps", [("native", 12), ("vdn_turbo", 8)])
+@pytest.mark.parametrize("profile,steps", [("native", 12), ("pika_flex_int8", 6), ("pika_flex_nvfp4", 6)])
 def test_r2v_frame_zero_guide_keeps_reference_and_audio_routes(tmp_path, profile, steps):
     snapshot = _snapshot(tmp_path, "r2v")
     snapshot["parameters"].update(sampler_profile=profile, steps=steps)
@@ -374,67 +374,27 @@ def test_corrupt_provider_output_is_rejected_and_removed(tmp_path: pathlib.Path)
     assert not (target_dir / "broken.mp4").exists()
 
 
-@pytest.mark.parametrize("mode", ["t2v", "i2v", "fl2v", "r2v"])
-def test_vdn_workflow_delegates_memory_policy_without_changing_generation(tmp_path, mode):
-    snapshot = _snapshot(tmp_path, mode)
-    snapshot["parameters"].update(sampler_profile="vdn_turbo", steps=8)
-    workflow, _ = executor.prepare_workflow(snapshot, uploader=lambda path: path.name)
-    vdn = _nodes(workflow, "ApplyVDNH3")[0]["inputs"]
-    assert vdn["branch_weights"] == "auto"
-    assert vdn["retain_buffers"] == "auto"
-    assert vdn["vdn_checkpoint"] == "stage-dmd-step-250"
-    assert vdn["lora_mode"] == "merge" and vdn["attention_backend"] == "grouped"
-    assert _nodes(workflow, "BasicScheduler")[0]["inputs"]["steps"] == 8
-    assert _nodes(workflow, "ResolutionSelector")[0]["inputs"]["megapixels"] == 0.6
-    assert _nodes(workflow, "RandomNoise")[0]["inputs"]["noise_seed"] == 42
-
-
-@pytest.mark.parametrize("mode", ["t2v", "r2v"])
-def test_vdn_binds_explicit_quantized_checkpoint_and_policy_overrides(tmp_path, mode):
-    snapshot = _snapshot(tmp_path, mode)
-    snapshot["parameters"].update(sampler_profile="vdn_turbo", steps=8)
-    snapshot["parameters"]["options"] = {"comfy": {
-        "vdn_checkpoint": "quantized/stage-dmd-step-250-int8_convrot_comfyui",
-        "vdn_branch_weights": "stream", "vdn_retain_buffers": "off",
-    }}
-    workflow, _ = executor.prepare_workflow(snapshot, uploader=lambda path: path.name)
-    vdn = _nodes(workflow, "ApplyVDNH3")[0]["inputs"]
-    assert vdn["vdn_checkpoint"] == "quantized/stage-dmd-step-250-int8_convrot_comfyui"
-    assert vdn["branch_weights"] == "stream" and vdn["retain_buffers"] == "off"
-    # Applying a checkpoint must not add a second acceleration or output chain.
-    assert len(_nodes(workflow, "ApplyVDNH3")) == len(_nodes(workflow, "SaveVideo")) == 1
-
-
 @pytest.mark.parametrize("key,value", [
-    ("vdn_checkpoint", "../stage"), ("vdn_checkpoint", "C:/models/stage"),
-    ("vdn_checkpoint", "/stage"), ("vdn_checkpoint", "a\\..\\stage"),
-    ("vdn_checkpoint", 42), ("vdn_branch_weights", "gpu"),
-    ("vdn_retain_buffers", True), ("video_decode", "fast"),
+    ("video_decode", "fast"),
+    ("video_decode", 123),
 ])
 def test_invalid_execution_options_fail_before_any_upload(tmp_path, key, value):
     snapshot = _snapshot(tmp_path, "i2v")
-    snapshot["parameters"].update(sampler_profile="vdn_turbo", steps=8)
+    snapshot["parameters"].update(sampler_profile="pika_flex_int8", steps=6)
     snapshot["parameters"][key] = value
     with pytest.raises(executor.ExecutorError):
         executor.prepare_workflow(snapshot, uploader=lambda _path: pytest.fail("must not upload"))
 
 
-def test_vdn_options_cannot_be_ignored_by_native_profile(tmp_path):
+def test_execution_option_duplicates_cannot_change_frozen_selection(tmp_path):
     snapshot = _snapshot(tmp_path)
-    snapshot["parameters"]["vdn_checkpoint"] = "quantized-stage"
-    with pytest.raises(executor.ExecutorError, match="vdn_turbo"):
-        executor.normalize_snapshot(snapshot)
-
-
-def test_vdn_option_duplicates_cannot_change_frozen_selection(tmp_path):
-    snapshot = _snapshot(tmp_path)
-    snapshot["parameters"].update(sampler_profile="vdn_turbo", steps=8, vdn_checkpoint="chosen")
-    snapshot["parameters"]["comfy"] = {"vdn_checkpoint": "different"}
+    snapshot["parameters"].update(sampler_profile="pika_flex_int8", steps=6, video_decode="tiled")
+    snapshot["parameters"]["comfy"] = {"video_decode": "full"}
     with pytest.raises(executor.ExecutorError, match="Conflicting"):
         executor.normalize_snapshot(snapshot)
 
 
-@pytest.mark.parametrize("profile,steps", [("native", 12), ("vdn_turbo", 8)])
+@pytest.mark.parametrize("profile,steps", [("native", 12), ("pika_flex_int8", 6), ("pika_flex_nvfp4", 6)])
 @pytest.mark.parametrize("mode", ["t2v", "r2v"])
 def test_tiled_decode_replaces_only_video_decode_and_preserves_wiring(tmp_path, profile, steps, mode):
     snapshot = _snapshot(tmp_path, mode)
@@ -482,16 +442,123 @@ def test_successful_execution_keeps_report_in_run_and_does_not_fabricate_gpu_met
     })
     snapshot = _snapshot(tmp_path)
     snapshot["request_id"] = "request-report"
-    snapshot["parameters"].update(sampler_profile="vdn_turbo", steps=8)
+    snapshot["parameters"].update(sampler_profile="pika_flex_int8", steps=6)
     output_dir = tmp_path / "run"
     result = executor.execute_snapshot(snapshot, output_dir, transport.RuntimeConfig())
     report = json.loads((output_dir / "execution-report.json").read_text(encoding="utf-8"))
     assert result["provider_task_id"] == report["provider_task_id"] == "original-task"
-    assert report["request_id"] == "request-report" and report["sampler_profile"] == "vdn_turbo"
-    assert report["vdn"]["branch_weights"] == report["vdn"]["retain_buffers"] == "auto"
+    assert report["request_id"] == "request-report" and report["sampler_profile"] == "pika_flex_int8"
+    assert "vdn" not in report and "resolved_vdn_memory_policy" not in report
+    assert report["lora"]["node_type"] == "LoraLoaderModelOnly"
+    assert report["lora"]["lora_name"] == "pika_h3_flex_fl2va_v1_bf16.safetensors"
     assert report["timings_seconds"]["provider_wait"] == 12.0
     assert report["timings_seconds"]["total"] >= 0
     assert report["provider_stage_timings_seconds"] is None
-    assert report["peak_vram_bytes"] is None and report["resolved_vdn_memory_policy"] is None
+    assert report["peak_vram_bytes"] is None
     assert len(calls) == len(result["outputs"]) == 1
     assert pathlib.Path(result["outputs"][0]["path"]).read_bytes() == b"provider-video"
+
+
+@pytest.mark.parametrize(
+    "profile,expected_lora_node,expected_fl2va_unet,expected_r2v_unet",
+    [
+        (
+            "pika_flex_int8",
+            "LoraLoaderModelOnly",
+            "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+            "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+        ),
+        (
+            "pika_flex_nvfp4",
+            "LoraLoaderBypassModelOnly",
+            "MiniMax_H3_FL2VA_pruned_nvfp4.safetensors",
+            "MiniMax_H3_Ref2VA_pruned_nvfp4.safetensors",
+        ),
+    ],
+)
+@pytest.mark.parametrize("mode", ["t2v", "i2v", "fl2v", "r2v"])
+def test_pika_flex_workflows_wire_official_6step_contract(
+    tmp_path: pathlib.Path,
+    profile: str,
+    expected_lora_node: str,
+    expected_fl2va_unet: str,
+    expected_r2v_unet: str,
+    mode: str,
+) -> None:
+    snapshot = _snapshot(tmp_path, mode)
+    snapshot["parameters"].update(sampler_profile=profile, steps=6, video_decode="tiled")
+    if mode == "r2v":
+        snapshot["inputs"]["first_frame"] = _asset(tmp_path, "tail.png", "image")
+    workflow, _ = executor.prepare_workflow(snapshot, uploader=lambda path: f"up/{path.name}")
+
+    expected_unet = expected_r2v_unet if mode == "r2v" else expected_fl2va_unet
+    expected_lora = (
+        "pika_h3_flex_ref2va_v1_bf16.safetensors"
+        if mode == "r2v"
+        else "pika_h3_flex_fl2va_v1_bf16.safetensors"
+    )
+    assert _nodes(workflow, "UNETLoader")[0]["inputs"]["unet_name"] == expected_unet
+    vaes = [node["inputs"]["vae_name"] for node in _nodes(workflow, "VAELoader")]
+    assert "minimax_h3_video_vae_int8_convrot.safetensors" in vaes
+    assert "minimax_h3_audio_vae_fp32.safetensors" in vaes
+    assert _nodes(workflow, "KSamplerSelect")[0]["inputs"]["sampler_name"] == "lcm"
+    assert _nodes(workflow, "ManualSigmas")[0]["inputs"]["sigmas"] == (
+        "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0"
+    )
+    lora_nodes = _nodes(workflow, expected_lora_node)
+    assert len(lora_nodes) == 1
+    assert lora_nodes[0]["inputs"]["lora_name"] == expected_lora
+    assert lora_nodes[0]["inputs"]["strength_model"] == 1.0
+    assert _nodes(workflow, "BasicGuider")[0]["inputs"]["model"] == ["30", 0]
+    assert not _nodes(workflow, "MiniMaxH3SigmaShift")
+    assert not _nodes(workflow, "BasicScheduler")
+    assert len(_nodes(workflow, "VAEDecodeTiled")) == 1
+    assert not _nodes(workflow, "VAEDecode")
+    if mode == "r2v":
+        assert len(_nodes(workflow, "MiniMaxH3AddGuide")) == 1
+
+
+@pytest.mark.parametrize("profile", ["pika_flex_int8", "pika_flex_nvfp4"])
+@pytest.mark.parametrize("bad_steps", [5, 7, 8, 20])
+def test_pika_flex_rejects_steps_other_than_6(
+    tmp_path: pathlib.Path, profile: str, bad_steps: int
+) -> None:
+    snapshot = _snapshot(tmp_path)
+    snapshot["parameters"].update(sampler_profile=profile, steps=bad_steps)
+    with pytest.raises(executor.ExecutorError):
+        executor.normalize_snapshot(snapshot)
+
+
+def test_native_still_rejects_6_steps(tmp_path: pathlib.Path) -> None:
+    snapshot = _snapshot(tmp_path)
+    snapshot["parameters"].update(sampler_profile="native", steps=6)
+    with pytest.raises(executor.ExecutorError, match="at least 8"):
+        executor.normalize_snapshot(snapshot)
+
+
+@pytest.mark.parametrize("bad_profile", ["unknown_turbo", "legacy"])
+def test_unsupported_sampler_profile_is_rejected(tmp_path: pathlib.Path, bad_profile: str) -> None:
+    snapshot = _snapshot(tmp_path)
+    snapshot["parameters"].update(sampler_profile=bad_profile, steps=8)
+    with pytest.raises(executor.ExecutorError, match="sampler_profile"):
+        executor.normalize_snapshot(snapshot)
+
+
+def test_capability_exposes_only_supported_h3_profiles() -> None:
+    cap_path = (
+        pathlib.Path(__file__).resolve().parents[2]
+        / ".agents"
+        / "skills"
+        / "comfy-video-executor"
+        / "capability.json"
+    )
+    cap = json.loads(cap_path.read_text(encoding="utf-8"))
+    field_keys = [f["key"] for f in cap["fields"]]
+    sampler_field = next(f for f in cap["fields"] if f["key"] == "sampler_profile")
+    assert [opt["value"] for opt in sampler_field["options"]] == [
+        "pika_flex_int8",
+        "pika_flex_nvfp4",
+        "native",
+    ]
+    assert not any(key.startswith("vdn") for key in field_keys)
+

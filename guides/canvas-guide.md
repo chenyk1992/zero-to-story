@@ -1,8 +1,8 @@
 # 画布与视频生产指南
 
-图片节点可选 Codex imagegen 或本地 Qwen 2.1。Qwen 支持文生图、1～10 张图片参考生成和编辑，由服务执行，无需 Codex；设置与素材规范见 [Qwen 图片指南](qwen-image.md)。
+图片节点可选本地 Qwen Image 2.1（`comfy-qwen-image`，见 [Qwen 图片指南](qwen-image.md)）、本地 MiniMax H3 Image（`comfy-h3-image`，支持文生图与 1～16 张参考，见 [H3 图片指南](h3-image.md)）、本机 AIStudio2API Nano Banana（`aistudio-image`）、本机 Codex CLI 生图（`codex-cli-image`）或已安装的宿主图片工具；本地脚本型图片由画布服务 worker 执行。
 
-音频节点可选本地 Qwen3-TTS 的预置音色、声音设计或授权音色克隆，填写对应台词和参数后经画布确认执行，回填可播放的 FLAC；见 [Canvas TTS 指南](canvas-tts.md)。同一节点也可选择本地 MiniMax Music 3 生成歌曲或纯器乐，音乐描述与歌词分别填写；见 [Canvas Music 3](canvas-music.md)。
+音频节点可选本地 Qwen3-TTS（预置音色、声音设计或授权音色克隆，见 [Canvas TTS 指南](canvas-tts.md)）、本地 MiniMax Music 3（歌曲或纯器乐，见 [Canvas Music 3](canvas-music.md)）、本地 YuE2 旋律翻唱（`comfy-yue2-music`）或本地 MelBandRoFormer 人声与伴奏分离（`comfy-singing`），均经画布确认后由 worker 执行并回填实际 FLAC。
 
 画布是本地故事工作空间。页面、MCP 和 `python -m lfo.canvas` 画布命令操作同一个服务、数据库和媒体目录。保存只是编辑；页面确认或对话明确授权后，才固定输入并执行。共同分工见[项目协作规则](ai-system-prompt.md)，具体字段见[画布操作接口](../.agents/skills/canvas-workspace/references/operations.md)。
 
@@ -71,10 +71,12 @@ cwd = 'C:\path\to\zero-to-story'
 
 | 工作 | 当前规则 |
 |---|---|
-| 本地 Comfy 视频 | `queued` 脚本任务；服务内部 worker 启动项目执行 Skill，经官方本地 Comfy MCP 上传、预检、单次提交、原任务查询及产物取回；串行等待 |
+| 本地 Comfy 视频与派生处理 | `queued` 脚本任务；服务内部 worker 启动项目执行 Skill（含 H3 视频、`comfy-upscale` 超分、`comfy-h3-face-refine` 局部修脸），经官方本地 Comfy MCP 上传、预检、单次提交、原任务查询及产物取回；串行等待 |
+| 本地 Comfy 图片 | `queued` 脚本任务；支持 `comfy-qwen-image` 与 `comfy-h3-image`，与本地视频/音频共用 Comfy 资源和提交锁 |
 | 本地 Qwen TTS | `queued` 脚本任务；音频节点支持预置音色、声音设计及授权克隆，与本地图片/视频共用 Comfy 资源和提交锁 |
-| 本地 Music 3 | `queued` 脚本任务；音频节点分别保存音乐描述与歌词，回填实际 FLAC，与本地图片/视频/TTS 共用 Comfy 资源和提交锁 |
-| 宿主图片工具 | 显式选择已安装能力后可排队；有该工具的会话才能领取 |
+| 本地音乐与分离 | `queued` 脚本任务；含 `comfy-minimax-music`（Music 3）、`comfy-yue2-music`（YuE2 旋律翻唱）与 `comfy-singing`（MelBandRoFormer 分离），回填实际 FLAC，共用 Comfy 资源和提交锁 |
+| 本机 Codex CLI 生图 | `queued` 脚本任务（`codex-cli-image`）；由 worker 调用本机 `codex exec` 内置 `image_gen` 执行 `create`/`edit`，独立资源键，不阻塞本地 Comfy 队列 |
+| 宿主图片工具 | 显式选择已安装的 `pending_agent` 能力后可排队；有该工具的会话才能领取 |
 | mmx 视频 | 用户明确选择，且原有 mmx 能力可用时接手；失败不切换提供方 |
 | 本地 AIStudio2API 生图/视频 | `queued` 脚本任务；经本机回环 `AIStudio2API` 单次调用 Nano Banana 生图（`aistudio-image`，独立图片并发）或 Gemini Omni 视频（`aistudio-video`，独立串行资源，不阻塞本机 Comfy GPU 队列；支持 `t2v`/`i2v`/`r2v`，不含尾帧 `fl2v`） |
 | 独立图片 | 能力声明资源独立时，最多并发 2；`LFO_IMAGE_CONCURRENCY=1` 可收紧到 1 |
@@ -200,7 +202,3 @@ Agent 的 `canvas_read(canvas_id)` 默认是目录概览，每页 50 个节点�
 事件记录阶段和接手时间，固定快照记录后端、参数与引用，Comfy 成品保存探测到的时长和尺寸。资源状态、模型用量只记录实际取得的数据；普通等待秒数不能换算成 token，单次成功不能证明性能原因。
 
 后端测试使用隔离数据和模拟提供方；前端运行 `npm test`、`npm run build`。跨宿主协议测试不能替代另一产品的原生委派与唤醒实测；真实音画剪辑需要本机 FFmpeg/FFprobe。测试与文档整理不触发图片、视频或付费分析请求。
-
-## H3 图片选项
-
-图片节点也可选择本地 MiniMax H3 Image，支持文生图和 1～16 张参考输入，见 [H3 图片指南](h3-image.md)。

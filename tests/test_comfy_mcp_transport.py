@@ -207,18 +207,6 @@ def test_fetch_refuses_ambiguous_or_unknown_source_type(tmp_path, query):
                                transport.RuntimeConfig(), session, guard=FakeGuard())
 
 
-def test_vdn_preflight_rejects_old_schema_instead_of_ignoring_auto_policy(tmp_path):
-    graph = {"1": {"class_type": "ApplyVDNH3", "inputs": {
-        "branch_weights": "auto", "retain_buffers": "auto",
-    }}}
-    session = FakeSession([{"name": "ApplyVDNH3", "inputs": [
-        {"name": "branch_weights", "choices": ["auto", "stream", "cache_gpu"]},
-    ]}])
-    with pytest.raises(transport.ExecutorError, match="retain_buffers"):
-        transport.preflight_workflow(graph, tmp_path / "workflow.json", session)
-    assert [name for name, _ in session.calls] == ["nodes"]
-
-
 def test_transport_records_observed_wait_and_fetch_without_claiming_sampling_time(tmp_path, monkeypatch):
     clock = iter([10.0, 12.0, 42.0, 47.0])
     monkeypatch.setattr(transport.time, "perf_counter", lambda: next(clock))
@@ -238,17 +226,3 @@ def test_transport_records_observed_wait_and_fetch_without_claiming_sampling_tim
     assert result.timings_seconds == {"submit": 2.0, "provider_wait": 30.0, "fetch": 5.0}
     assert [name for name, _ in session.calls] == ["run_workflow", "job"]
     assert guard.receipts == [None, "p1"] and guard.ended
-
-
-@pytest.mark.parametrize("key,value,choices", [
-    ("branch_weights", "stream", None), ("branch_weights", "cache_gpu", []),
-    ("retain_buffers", "on", None), ("retain_buffers", "off", []),
-])
-def test_vdn_preflight_requires_evidence_for_explicit_memory_policy(tmp_path, key, value, choices):
-    graph = {"1": {"class_type": "ApplyVDNH3", "inputs": {key: value}}}
-    session = FakeSession([{"name": "ApplyVDNH3", "inputs": [
-        {"name": key, "choices": choices},
-    ]}, {"valid": True}])
-    with pytest.raises(transport.ExecutorError, match=key):
-        transport.preflight_workflow(graph, tmp_path / "workflow.json", session)
-    assert [name for name, _ in session.calls] == ["nodes"]

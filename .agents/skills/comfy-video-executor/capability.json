@@ -55,8 +55,9 @@
       "type": "select",
       "group": "advanced",
       "options": [
-        {"value": "native", "label": "原生"},
-        {"value": "vdn_turbo", "label": "VDN Turbo"}
+        {"value": "pika_flex_int8", "label": "Pika Flex 6步 · INT8（推荐）"},
+        {"value": "pika_flex_nvfp4", "label": "Pika Flex 6步 · NVFP4（备用）"},
+        {"value": "native", "label": "原生（≥8步）"}
       ],
       "required": true
     },
@@ -65,40 +66,9 @@
       "label": "采样步数",
       "type": "number",
       "group": "advanced",
-      "min": 8,
+      "min": 6,
       "integer": true,
       "required": true
-    },
-    {
-      "key": "vdn_checkpoint",
-      "label": "VDN 权重目录（仅 VDN Turbo）",
-      "type": "text",
-      "group": "advanced",
-      "required": false
-    },
-    {
-      "key": "vdn_branch_weights",
-      "label": "VDN 权重调度（仅 VDN Turbo）",
-      "type": "select",
-      "group": "advanced",
-      "options": [
-        {"value": "auto", "label": "自动"},
-        {"value": "stream", "label": "流式加载"},
-        {"value": "cache_gpu", "label": "显存缓存"}
-      ],
-      "required": false
-    },
-    {
-      "key": "vdn_retain_buffers",
-      "label": "VDN 工作缓存（仅 VDN Turbo）",
-      "type": "select",
-      "group": "advanced",
-      "options": [
-        {"value": "auto", "label": "自动"},
-        {"value": "on", "label": "保留缓存"},
-        {"value": "off", "label": "释放缓存"}
-      ],
-      "required": false
     },
     {
       "key": "video_decode",
@@ -150,7 +120,9 @@
     }
   ],
   "parameter_rules": [
-    {"when": {"sampler_profile": "vdn_turbo"}, "require": {"steps": 8}, "message": "VDN Turbo 必须使用 8 步"}
+    {"when": {"sampler_profile": "pika_flex_int8"}, "require": {"steps": 6}, "message": "Pika Flex 必须使用 6 步"},
+    {"when": {"sampler_profile": "pika_flex_nvfp4"}, "require": {"steps": 6}, "message": "Pika Flex 必须使用 6 步"},
+    {"when": {"sampler_profile": "native"}, "min": {"steps": 8}, "message": "原生采样至少需要 8 步"}
   ],
   "input_rules": {
     "t2v": {"allowed": []},

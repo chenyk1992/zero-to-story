@@ -38,7 +38,7 @@ AI 助手执行本指南时必须遵守：
 | **L2 剪辑与 MCP（推荐）** | AI 直接读写画布、媒体信息探测、成片剪辑合并 | FFmpeg / FFprobe、宿主 `story_canvas` MCP 配置、可选 `[audio]` 分析依赖 |
 | **L3 本地 ComfyUI 底座** | 使用任意本地 Comfy 媒体能力的前置条件 | ComfyUI、官方 `comfy-cli`、隔离安装的官方 `comfy-mcp`、`.lfo/comfy-mcp.json` |
 | **L4 Comfy 节点与模型** | 本地 H3 视频 / Qwen 图片 / H3 图片 / Qwen3-TTS / Music 3 / YuE2 / 人声分离 / SeedVR2 超分 | 按需安装对应自定义节点，并将精确文件名的模型放入 `ComfyUI/models/` 对应子目录 |
-| **L5 可选外部 API 与扩展工具** | MiMo 视听理解与盲审、MiniMax 音色克隆、热点雷达、画术动效 | 对应环境变量（`MIMO_API_KEY` / `MINIMAX_API_KEY` 等）与少量独立可选工具 |
+| **L5 可选外部 API 与扩展工具** | MiMo 视听理解与盲审、MiniMax 音色克隆、宿主图片工具 / 外部 CLI | 对应环境变量（`MIMO_API_KEY` / `MINIMAX_API_KEY` 等）与按需配置的可选工具 |
 
 ---
 
@@ -214,7 +214,7 @@ python -m venv .venv/comfy-mcp
 | 能力 | 画布 Provider | 节点来源 | 所需模型子目录 | 专项说明 |
 |---|---|---|---|---|
 | 本地 H3 视频（原生） | `comfy-h3` (`native`) | ComfyUI 原生节点 | `diffusion_models/`、`text_encoders/`、`vae/` | [工作流约定](workflow-conventions.md) |
-| 本地 H3 视频（VDN8 加速） | `comfy-h3` (`vdn_turbo`) | 原生 + `ComfyUI-VDN-H3` | 同上 + `vdn/stage-dmd-step-250/` | [VDN8 指南](h3-vdn8.md) |
+| 本地 H3 视频（Pika Flex 6 步） | `comfy-h3` (`pika_flex_int8` / `pika_flex_nvfp4`) | ComfyUI 原生节点 | 同上 + `loras/`（Pika Flex LoRA） | [Pika Flex 指南](h3-pika-flex.md) |
 | 本地 Qwen 图片 | `comfy-qwen-image` | ComfyUI 原生节点 | `diffusion_models/`、`text_encoders/`、`vae/` | [Qwen 图片指南](qwen-image.md) |
 | 本地 H3 图片 | `comfy-h3-image` | ComfyUI 原生节点 | `diffusion_models/`、`text_encoders/`、`vae/` | [H3 图片指南](h3-image.md) |
 | 本地 Qwen3-TTS 配音/克隆 | `comfy-qwen-tts` | 自定义节点 `ComfyUI-Qwen-TTS` | `qwen-tts/` | [Canvas TTS](canvas-tts.md) |
@@ -227,22 +227,23 @@ python -m venv .venv/comfy-mcp
 
 ### 1. 本地 MiniMax H3 视频（`comfy-h3`）
 
-- **原生节点**：依赖新版 ComfyUI 内置的 `MiniMaxH3ImageToVideo`、`MiniMaxH3ReferenceToVideo`、`MiniMaxH3SigmaShift`、`ResolutionSelector`、`ComfyMathExpression` 等节点。
-- **可选加速节点（启用 `vdn_turbo` 8 步模式时必装）**：
-  - 仓库：[`ComfyUI-VDN-H3`](https://github.com/Saganaki22/ComfyUI-VDN-H3)（要求 **1.5.2 或更高版本**，提供 `ApplyVDNH3` 节点）。
-  - 安装到 `<ComfyUI>/custom_nodes/comfyui-vdn-h3`。
+- **原生节点**：依赖新版 ComfyUI 内置的 `MiniMaxH3ImageToVideo`、`MiniMaxH3ReferenceToVideo`、`MiniMaxH3SigmaShift`、`ResolutionSelector`、`ComfyMathExpression`、`LoraLoaderModelOnly`、`LoraLoaderBypassModelOnly`、`ManualSigmas` 等节点，无需额外插件即可运行 6 步加速与原生工作流。
 - **模型文件清单**：
 
-| ComfyUI 目录 | 精确文件名 / 目录名 | 用途 |
+| ComfyUI 目录 | 精确文件名 | 用途 |
 |---|---|---|
-| `models/diffusion_models/` | `minimax_h3_fl2va_pruned_int8_convrot.safetensors` | 文生/图生/首尾帧视频（T2VA / I2VA / FL2VA） |
-| `models/diffusion_models/` | `minimax_h3_ref2va_pruned_int8_convrot.safetensors` | 多参考生视频（Ref2VA / R2V） |
+| `models/diffusion_models/` | `minimax_h3_fl2va_pruned_int8_convrot.safetensors` | 文生/图生/首尾帧视频（`pika_flex_int8` 默认推荐与 `native`） |
+| `models/diffusion_models/` | `minimax_h3_ref2va_pruned_int8_convrot.safetensors` | 多参考生视频（`pika_flex_int8` 默认推荐与 `native`） |
+| `models/diffusion_models/` | `MiniMax_H3_FL2VA_pruned_nvfp4.safetensors` | `pika_flex_nvfp4` 备用 FL2VA 模型（需较新 GPU/驱动支持 NVFP4） |
+| `models/diffusion_models/` | `MiniMax_H3_Ref2VA_pruned_nvfp4.safetensors` | `pika_flex_nvfp4` 备用 R2V 模型 |
+| `models/loras/` | `pika_h3_flex_fl2va_v1_bf16.safetensors` | `pika_flex_*` FL2VA 6 步加速 LoRA |
+| `models/loras/` | `pika_h3_flex_ref2va_v1_bf16.safetensors` | `pika_flex_*` R2V 6 步加速 LoRA |
 | `models/text_encoders/` | `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | H3 视频文本/多模态编码器（`type=minimax`） |
-| `models/vae/` | `minimax_h3_video_vae_fp16.safetensors` | H3 视频 VAE |
+| `models/vae/` | `minimax_h3_video_vae_int8_convrot.safetensors` | H3 视频 VAE（`pika_flex_*` 使用） |
+| `models/vae/` | `minimax_h3_video_vae_fp16.safetensors` | H3 视频 VAE（`native` 使用） |
 | `models/vae/` | `minimax_h3_audio_vae_fp32.safetensors` | H3 音频 VAE |
-| `models/vdn/` | `stage-dmd-step-250/`（完整 bundle 目录） | 仅 `vdn_turbo` 8 步加速需要；权重见 [OpenVDN/vdn-minimax-h3](https://huggingface.co/OpenVDN/vdn-minimax-h3) |
 
-> 使用 VDN-H3 权重前请自行核对上游的 MiniMax H3 社区许可及适用地域说明。
+> 使用 MiniMax H3 与 Pika Flex LoRA 权重前请自行核对上游的社区许可及适用地域说明。
 
 ---
 
@@ -349,7 +350,6 @@ python -m venv .venv/comfy-mcp
 |---|---|---|
 | **MiMo 视听理解 / 成片盲审**<br>（`mimo-video-understanding`、`zero-to-story` 盲审） | 环境变量 `MIMO_API_KEY`<br>（可选 `MIMO_VIDEO_BASE_URL`、`MIMO_AUDIO_BASE_URL`） | 仅使用 Python 标准库；默认接口 `https://api.xiaomimimo.com/v1/chat/completions` |
 | **MiniMax 在线音色克隆**<br>（`voice-clone`） | 环境变量 `MINIMAX_API_KEY`<br>（可选 `MINIMAX_API_BASE_URL`）+ FFprobe | 仅使用 Python 标准库；上传克隆前须具备明确说话人授权 |
-| **热点采集与选题雷达**<br>（`hot-collect`、`topic-scout`） | 基础功能仅需 Python 标准库；可选 `LFO_HOTSPOT_DATA` | 仅在启用 TikTok 对标语料面时需 `pip install pyarrow pandas`；可用 `hot-collect/scripts/doctor.py` 自检 |
 | **宿主自带图片工具 / 外部 `mmx` CLI** | 由当前 AI 宿主或用户另行安装认证 | 不随本仓库分发 |
 
 ---

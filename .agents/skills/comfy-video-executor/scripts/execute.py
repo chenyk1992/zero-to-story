@@ -37,7 +37,13 @@ SKILL_ROOT = pathlib.Path(__file__).resolve().parents[1]
 TEMPLATE_ROOT = SKILL_ROOT / "templates"
 VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".mkv", ".webm"})
 MODES = frozenset({"t2v", "i2v", "fl2v", "r2v"})
-PROFILES = frozenset({"native", "vdn_turbo"})
+PIKA_FLEX_PROFILES = frozenset({"pika_flex_int8", "pika_flex_nvfp4"})
+PROFILES = frozenset({*PIKA_FLEX_PROFILES, "native"})
+TEMPLATE_PROFILES = {
+    "pika_flex_int8": "pika_flex_int8",
+    "pika_flex_nvfp4": "pika_flex_nvfp4",
+    "native": "native",
+}
 ASPECT_LABELS = {
     "1:1": "1:1 (Square)",
     "2:3": "2:3 (Portrait Photo)",
@@ -57,9 +63,6 @@ ADVANCED_KEYS = frozenset(
         "fps",
         "reference_image_size",
         "frame_zero_video_guide",
-        "vdn_checkpoint",
-        "vdn_branch_weights",
-        "vdn_retain_buffers",
         "video_decode",
     }
 )
@@ -203,33 +206,22 @@ def normalize_snapshot(snapshot: object) -> dict[str, Any]:
 
     profile = provider.get("sampler_profile")
     if profile not in PROFILES:
-        raise ExecutorError("parameters.sampler_profile must be 'native' or 'vdn_turbo'")
-    steps = _integer(provider.get("steps"), field="steps", minimum=8)
-    if profile == "vdn_turbo" and steps != 8:
-        raise ExecutorError("vdn_turbo requires exactly 8 sampling steps")
+        raise ExecutorError(
+            "parameters.sampler_profile must be 'pika_flex_int8', 'pika_flex_nvfp4', or 'native'"
+        )
+    steps = _integer(provider.get("steps"), field="steps", minimum=6)
+    if profile == "native" and steps < 8:
+        raise ExecutorError("native requires at least 8 sampling steps")
+    if profile in PIKA_FLEX_PROFILES and steps != 6:
+        raise ExecutorError(f"{profile} requires exactly 6 sampling steps")
     provider["sampler_profile"] = profile
     provider["steps"] = steps
-    for key in ("vdn_checkpoint", "vdn_branch_weights", "vdn_retain_buffers", "video_decode"):
-        if provider.get(key) is None or provider.get(key) == "":
-            provider.pop(key, None)
-        elif key.startswith("vdn_") and profile != "vdn_turbo":
-            raise ExecutorError(f"parameters.{key} is supported only by vdn_turbo")
-    checkpoint = provider.get("vdn_checkpoint")
-    if checkpoint is not None:
-        if not isinstance(checkpoint, str):
-            raise ExecutorError("parameters.vdn_checkpoint must be a relative checkpoint name")
-        checkpoint = checkpoint.strip()
-        parts = checkpoint.replace("\\", "/").split("/")
-        if any(part in {"", ".", ".."} for part in parts) or ":" in checkpoint or "\0" in checkpoint:
-            raise ExecutorError("parameters.vdn_checkpoint must stay within models/vdn")
-        provider["vdn_checkpoint"] = checkpoint
-    for key, choices in (
-        ("vdn_branch_weights", {"auto", "stream", "cache_gpu"}),
-        ("vdn_retain_buffers", {"auto", "on", "off"}),
-        ("video_decode", {"full", "tiled"}),
+    if provider.get("video_decode") is None or provider.get("video_decode") == "":
+        provider.pop("video_decode", None)
+    if "video_decode" in provider and (
+        not isinstance(provider["video_decode"], str) or provider["video_decode"] not in {"full", "tiled"}
     ):
-        if key in provider and (not isinstance(provider[key], str) or provider[key] not in choices):
-            raise ExecutorError(f"parameters.{key} must be one of {', '.join(sorted(choices))}")
+        raise ExecutorError("parameters.video_decode must be one of full, tiled")
     if "seed" in provider and provider["seed"] is not None:
         provider["seed"] = _integer(provider["seed"], field="seed")
     if "fps" in provider and provider["fps"] is not None:
@@ -315,7 +307,8 @@ def _add_node(workflow: dict[str, Any], node: dict[str, Any]) -> str:
 
 def _load_template(mode: str, profile: str) -> dict[str, Any]:
     family = "r2v" if mode == "r2v" else "fl2va"
-    path = TEMPLATE_ROOT / f"h3_{'native' if profile == 'native' else 'standard'}_{family}.json"
+    template_profile = TEMPLATE_PROFILES[profile]
+    path = TEMPLATE_ROOT / f"h3_{template_profile}_{family}.json"
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -356,18 +349,17 @@ def prepare_workflow(
     resolution = _one_node(workflow, "ResolutionSelector").setdefault("inputs", {})
     resolution["aspect_ratio"] = ASPECT_LABELS[normalized["parameters"]["aspect_ratio"]]
     resolution["megapixels"] = normalized["parameters"]["megapixels"]
-    scheduler = _one_node(workflow, "BasicScheduler").setdefault("inputs", {})
-    scheduler["steps"] = comfy["steps"]
+    schedulers = [
+        node for node in workflow.values()
+        if isinstance(node, dict) and node.get("class_type") == "BasicScheduler"
+    ]
+    if schedulers:
+        schedulers[0].setdefault("inputs", {})["steps"] = comfy["steps"]
     if "seed" in comfy and comfy["seed"] is not None:
         noise = _one_node(workflow, "RandomNoise").setdefault("inputs", {})
         noise["noise_seed"] = comfy["seed"]
     if "fps" in comfy and comfy["fps"] is not None:
         _one_node(workflow, "CreateVideo").setdefault("inputs", {})["fps"] = comfy["fps"]
-    if comfy["sampler_profile"] == "vdn_turbo":
-        acceleration = _one_node(workflow, "ApplyVDNH3").setdefault("inputs", {})
-        acceleration["vdn_checkpoint"] = comfy.get("vdn_checkpoint", "stage-dmd-step-250")
-        acceleration["branch_weights"] = comfy.get("vdn_branch_weights", "auto")
-        acceleration["retain_buffers"] = comfy.get("vdn_retain_buffers", "auto")
     if comfy.get("video_decode") == "tiled":
         decoder = _one_node(workflow, "VAEDecode")
         decoder["class_type"] = "VAEDecodeTiled"
@@ -676,7 +668,10 @@ def execute_snapshot(
         finished_at = time.perf_counter()
         # Keep diagnostics beside the actual run media. Canvas re-probes media
         # metadata, so attaching timings to ffprobe fields would discard them.
-        vdn_nodes = [node for node in workflow.values() if node.get("class_type") == "ApplyVDNH3"]
+        lora_nodes = [
+            node for node in workflow.values()
+            if node.get("class_type") in {"LoraLoaderModelOnly", "LoraLoaderBypassModelOnly"}
+        ]
         report = {
             "schema": "comfy-video-execution.v1",
             "recorded_at": datetime.now(UTC).isoformat(),
@@ -690,7 +685,10 @@ def execute_snapshot(
                 "text_encoder": _one_node(workflow, "CLIPLoader")["inputs"]["clip_name"],
                 "vaes": [node["inputs"]["vae_name"] for node in workflow.values() if node.get("class_type") == "VAELoader"],
             },
-            "vdn": {key: value for key, value in vdn_nodes[0]["inputs"].items() if key != "model"} if vdn_nodes else None,
+            "lora": {
+                "node_type": lora_nodes[0]["class_type"],
+                **{key: value for key, value in lora_nodes[0]["inputs"].items() if key != "model"},
+            } if lora_nodes else None,
             "video_decode": _normalized["comfy"].get("video_decode", "full"),
             "timings_seconds": {
                 "input_validation": validated_at - started_at,
@@ -703,7 +701,6 @@ def execute_snapshot(
             },
             "provider_stage_timings_seconds": None,
             "peak_vram_bytes": None,
-            "resolved_vdn_memory_policy": None,
         }
         (output_dir / "execution-report.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
