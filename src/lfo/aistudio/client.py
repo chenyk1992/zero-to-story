@@ -157,7 +157,8 @@ def _discover_magpie_studio_config(home: Path) -> tuple[str | None, str]:
             for name, entry in payload.items():
                 if not str(name).startswith("ai-studio") or not isinstance(entry, dict):
                     continue
-                meta = entry.get("metadata") if isinstance(entry.get("metadata"), dict) else {}
+                meta_raw: Any = entry.get("metadata")
+                meta: dict[str, Any] = meta_raw if isinstance(meta_raw, dict) else {}
                 raw_url = (
                     entry.get("baseURL")
                     or entry.get("baseUrl")

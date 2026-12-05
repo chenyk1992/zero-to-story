@@ -618,7 +618,7 @@ def test_storyboard_board_rejects_multiple_board_keys() -> None:
 
 def test_dialogue_capacity_passes_at_measured_normal_rate() -> None:
     blueprint = _valid_blueprint()
-    # ~3.5 chars/s is inside the project-measured band (2.9–4.0).
+    # ~3.5 chars/s is inside the project-measured band (2.9-4.0).
     blueprint["dialogue"][0]["text"] = "一二三四五六七八九十十一十二十三十四"
     issues = MODULE.validate_blueprint(blueprint)
     messages = "\n".join(issue.format() for issue in issues)

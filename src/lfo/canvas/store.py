@@ -484,7 +484,7 @@ class CanvasStore:
         if isinstance(items, (str, bytes, bytearray)) or not isinstance(items, Sequence) or not items:
             raise CanvasStoreError("batch items must be a non-empty array", code="batch_items_type", status=400)
 
-        prepared: list[tuple[str, str, str, int, str, str, str, str, str, int]] = []
+        prepared: list[tuple[str, str, str, str, int, str, str, str, str, int]] = []
         seen_requests: set[str] = set()
         now = _now()
         for item in items:

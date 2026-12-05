@@ -228,7 +228,7 @@ def build_continuation_summary(
         # is not offered a fresh review/prepare/execute action.
         replacement_id = node.get("data", {}).get("superseded_by") if node else None
         replacement = _latest_run([run for run in run_list if run.get("node_id") == replacement_id])
-        if (latest is not None and latest.get("status") == "succeeded"
+        if (latest is not None and node is not None and latest.get("status") == "succeeded"
                 and _review_decision(latest.get("review")) in {"REJECT", "INCONCLUSIVE"}
                 and explicit_block is None and replacement_id in node_ids
                 and replacement_id != node_id and replacement is not None
