@@ -1,0 +1,98 @@
+{
+  "id": "codex-cli-image",
+  "label": "本地 Codex CLI 生图",
+  "node_types": [
+    "image"
+  ],
+  "execution": "script",
+  "entrypoint": "scripts/execute.py",
+  "requires_executables": [
+    "codex",
+    "ffmpeg",
+    "ffprobe"
+  ],
+  "resource": {
+    "key": "codex-cli-image",
+    "capacity": 2
+  },
+  "models": [
+    {
+      "id": "codex-image-gen",
+      "label": "Codex 内置 image_gen（默认）"
+    }
+  ],
+  "modes": [
+    {
+      "id": "create",
+      "label": "文生图"
+    },
+    {
+      "id": "edit",
+      "label": "参考图编辑"
+    }
+  ],
+  "fields": [
+    {
+      "key": "aspect_ratio",
+      "label": "画幅比例",
+      "type": "select",
+      "group": "specs",
+      "required": false,
+      "options": [
+        {
+          "value": "1:1",
+          "label": "1:1"
+        },
+        {
+          "value": "2:3",
+          "label": "2:3"
+        },
+        {
+          "value": "3:2",
+          "label": "3:2"
+        },
+        {
+          "value": "3:4",
+          "label": "3:4"
+        },
+        {
+          "value": "4:3",
+          "label": "4:3"
+        },
+        {
+          "value": "9:16",
+          "label": "9:16"
+        },
+        {
+          "value": "16:9",
+          "label": "16:9"
+        }
+      ]
+    }
+  ],
+  "input_rules": {
+    "create": {
+      "allowed": []
+    },
+    "edit": {
+      "allowed": [
+        "reference_images"
+      ],
+      "any_of": [
+        "reference_images"
+      ],
+      "max_counts": {
+        "reference_images": 6
+      },
+      "file_extensions": {
+        "reference_images": [
+          ".png",
+          ".jpg",
+          ".jpeg",
+          ".webp",
+          ".bmp"
+        ]
+      }
+    }
+  }
+}
