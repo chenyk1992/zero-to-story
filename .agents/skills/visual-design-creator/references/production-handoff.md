@@ -2,7 +2,7 @@
 
 按[共同交接](../../canvas-workspace/references/creative-handoff.md)协调源/草稿/历史。独立任务保存asset_plan，受托引用主源/单元版本，不建视频计划。
 
-创作侧按用途选模板：单角色用[唯一角色卡](../../zero-to-story/assets/character_card_prompt.template.md)，产品/服装/布局用本Skill模板。准备data.prompt、尺寸/透明度与真实参考。Qwen见[图片指南](../../../../guides/qwen-image.md)：create零图，reference/edit 1～10图，edit首图目标；图号不沿用H3标签。
+创作侧按用途选模板：单角色用[唯一角色卡](../../zero-to-story/assets/character_card_prompt.template.md)，产品/服装/布局用本Skill模板。准备data.prompt、尺寸/透明度与真实参考，并按所选图片后端核对参考上限与图号标记：本地 Qwen 见[图片指南](../../../../guides/qwen-image.md)（create 零图，reference/edit 1～10 图，edit 首图为目标，`<imageN>` 不与 H3 混用），本地 H3 Image 见 [H3 图片指南](../../../../guides/h3-image.md)（1～16 图，使用 `<Picture N>`），`aistudio-image`、`codex-cli-image` 或宿主图片能力按各自 capability 执行。
 
 Canvas最新版本保存image节点和参数，reference_image实际绑定，document/related不参与生成。保存不是授权；queued由worker，pending_agent由真实工具会话按冻结输入一次执行。无授权交方案，缺能力报告具体缺口，不静默替代。
 

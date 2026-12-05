@@ -6,7 +6,7 @@
 
 ## 通用反转方法
 
-2026-10-09 审查本机 plot-twist-ad-generator 的产品因果与信息揭示方法，将可跨题材复用的预期、真实原因、伏笔、揭示与后果思路自主重写为[通用反转](reversal-design.md)。广告业务要求留在[统一广告](../../advertising-creator/SKILL.md)，未扩大短剧自动路由。下载包未发现许可文件，不复制其文字、模板或素材，不把下文 MIT 等其他来源许可套用到它；不引入固定反转数量、结局类别、镜头套餐或外部执行入口。
+2026-10-09 审查本机 plot-twist-ad-generator 的产品因果与信息揭示方法，将可跨题材复用的预期、真实原因、伏笔、揭示与后果思路自主重写为[通用反转](reversal-design.md)；2026-12-06 另参考 `omniailab-ai-director`（`5b75e76a9cf5ddb450be41153b1ebb09d90108b0`，详见 [zero-to-story 来源说明](../../zero-to-story/references/source-notes.md)）的五要素戏剧诊断思路，补充观众价值重判与“惰性反转”自查。广告业务要求留在[统一广告](../../advertising-creator/SKILL.md)，未扩大短剧自动路由。下载包未发现许可文件，不复制其文字、模板或素材，不把下文 MIT 等其他来源许可套用到它；不引入固定反转数量、结局类别、镜头套餐或外部执行入口。
 
 本目录的台词诊断参考，依据 [chenyk1992/manju-laoli-skill](https://github.com/chenyk1992/manju-laoli-skill) 固定版本 [`079df685f7cf2f0de635362bd359c233db38f9fe`](https://github.com/chenyk1992/manju-laoli-skill/tree/079df685f7cf2f0de635362bd359c233db38f9fe) 的台词诊断资料作项目内重写。
 

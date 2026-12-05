@@ -4,7 +4,11 @@
 
 ## 职责与最小交接
 
-主会话负责故事、导演决定、准确对白、验收要求、阻塞处理和最终交付。执行子代理完成一个明确的工作单元，例如提示词、素材准备或结果检查。[影视故事](../.agents/skills/zero-to-story/references/story-collaboration.md)、[广告与宣传片](../.agents/skills/advertising-creator/references/ad-collaboration.md)和[音乐与 MV](../.agents/skills/music-video-creator/references/music-collaboration.md)按各自阶段使用主做、审核、监督和代理职责；监督是阶段性的需求核对，代理只处理已有授权内的局部分歧，不设常驻监控或项目级模型调度器。其他创作入口仍沿用原流程。子代理沿用当前宿主生效的子代理模型和推理配置，不复制主会话设置或写死型号；宿主要求显式参数时只传已核实的配置，取不到不猜。
+主会话负责故事、导演决定、准确对白、验收要求、阻塞处理和最终交付。宿主已自动加载项目 Skill 的 `name` 与 `description`，一次请求只加载与当前交付物直接相关的主 `SKILL.md` 及当前阶段所需的 `references/`，不预读无关目录：
+- **完整作品三主入口**：常规影视/叙事短片归 `zero-to-story`（微短剧紧凑四阶段可用 `short-drama-production`，世界历史悬念短片用 `historical-story-film`），歌词/歌曲/器乐/独立 MV 归 `music-video-creator`，商业广告/宣传片/电商归 `advertising-creator`；三者按[整体风格推荐与继承](../.agents/skills/zero-to-story/references/style-selection.md)各自持有全片主源，不因背景配乐或道具露出互抢主责。
+- **限定专业与内部执行器**：静态资产、编剧、片头、MG、Presenter、B-roll、视频拆解、单 Panel H3 写作及 `canvas-workspace` 独立请求止于各自范围，受主入口委托时只返回指定成果；所有 `*-executor` 均由 Canvas 服务内部 worker 自动调用，对话 Agent 不将其作为创作入口或直接启动。外部 Skill 仅在用户点名或确需时加载，不覆盖本规则与宿主权限。
+
+执行子代理完成一个明确的工作单元，例如提示词、素材准备或结果检查。[影视故事](../.agents/skills/zero-to-story/references/story-collaboration.md)、[广告与宣传片](../.agents/skills/advertising-creator/references/ad-collaboration.md)和[音乐与 MV](../.agents/skills/music-video-creator/references/music-collaboration.md)按各自阶段使用主做、审核、监督和代理职责；监督是阶段性的需求核对，代理只处理已有授权内的局部分歧，不设常驻监控或项目级模型调度器。其他创作入口仍沿用原流程。子代理沿用当前宿主生效的子代理模型和推理配置，不复制主会话设置或写死型号；宿主要求显式参数时只传已核实的配置，取不到不猜。
 
 交接只传：单元编号与源版本、当前 Panel 的创作事实和关键验收要求、必要素材、已有授权范围、输出位置、适用 Skill、完成条件和阻塞边界。不要传整章历史、重复规则或无关日志。返回实际文件、采用结论、有关的末态/音频证据、未知项和依赖状态；不编造路径、任务 ID 或完成结果。
 
@@ -43,7 +47,7 @@ Panel 指一段独立生成的视频。它的时长、动作、提示词、必�
 
 ### 概念单一权威
 
-同一生产概念只在一处给出定义性文字，其余位置用指针引用。共同的创作、执行与验收规则以本文为权威；目标到主 Skill 的路由见[Skill 路由](ai-skill-routing.md)；画布字段与接口见[画布指南](canvas-guide.md)。指令优先说明当前目标、具体做法与完成依据。涉及真实授权、输入、不可逆操作或事实失真时，明确必要边界及可采用的做法；创作建议用适用条件、表达差异和具体例子帮助选择。断言与检查锁住稳定约束，不锁会漂移的字面数量。Skill 或参考中的定义若与本文冲突，以本文为准并修正来源，不双写。
+同一生产概念只在一处给出定义性文字，其余位置用指针引用。共同的创作、执行与验收规则以本文为权威；画布字段与接口见[画布指南](canvas-guide.md)（面向人类读者的全量能力概览见[项目 Skill 目录](ai-skill-routing.md)，AI 运行时直接依据宿主自动加载的 Skill 描述路由，无需预读该目录）。指令优先说明当前目标、具体做法与完成依据。涉及真实授权、输入、不可逆操作或事实失真时，明确必要边界及可采用的做法；创作建议用适用条件、表达差异和具体例子帮助选择。断言与检查锁住稳定约束，不锁会漂移的字面数量。Skill 或参考中的定义若与本文冲突，以本文为准并修正来源，不双写。
 
 规则分三级，冲突时按 **硬约束 > 条件约束 > 创作建议**，同级再按定义权威方优先：
 
@@ -104,23 +108,15 @@ Panel 指一段独立生成的视频。它的时长、动作、提示词、必�
 - **本地 Qwen 图片**：选择 `comfy-qwen-image` 后同样为 `queued`，由 worker 启动项目 `comfy-image-executor`，共用 MCP 执行链。与本地视频共用资源和机器锁，无需宿主图片工具。输入规范见 [Qwen 图片指南](qwen-image.md)。
 - **本地 Qwen TTS**：`audio` 节点选择 `comfy-qwen-tts`，确认后由 worker 启动 `comfy-tts-executor`，共用 Comfy 提交链、资源与机器锁。原始音频保留，节点回填按所选语速处理后的实际音频；见 [Canvas TTS](canvas-tts.md)。
 - **本地 Music 3**：`audio` 节点选择 `comfy-minimax-music`，确认后由 worker 启动 `comfy-music-executor`，共用 Comfy 提交链、资源与机器锁；保存真实 FLAC 与实际时长。`max_duration` 是上限，采用前须听审；见 [Canvas Music 3](canvas-music.md)。
-- **本地人声分离**：`audio` 节点选择 `comfy-singing` 的 `separate`，由 worker 启动 `comfy-singing-executor`，共用 Comfy 提交链、资源与机器锁。只执行 MelBandRoFormer，兼容保留历史模型标识 `melband-seedvc-44k`；已撤下失败歌声试验的转换/直唱模式，历史运行与媒体保留。见 [分离执行 Skill](../.agents/skills/comfy-singing-executor/SKILL.md)。
+- **本地人声分离**：`audio` 节点选择 `comfy-singing` 的 `separate`，由 worker 启动 [comfy-singing-executor](../.agents/skills/comfy-singing-executor/SKILL.md)，共用 Comfy 提交链、资源与机器锁，回填真实分离 FLAC。
 - **失败或未知**：停止受影响单元及其依赖，核实原请求；不自动重提、换提供方或把失败候选登记为正式产物。其他独立工作继续。
-- **本地 YuE2 翻唱**：`audio` 节点选择 `comfy-yue2-music`，由 worker 启动 [comfy-yue2-executor](../.agents/skills/comfy-yue2-executor/SKILL.md)，共用 Comfy MCP 与机器锁。SheetSage2 自动提取参考旋律，YuE2 重建演唱和伴奏；不承诺参考音色、固定五歌手身份、原始伴奏或精确口型时序。按匹配歌词执行一次，真实 FLAC 回填后听审。
+- **本地 YuE2 翻唱**：`audio` 节点选择 `comfy-yue2-music`，由 worker 启动 [comfy-yue2-executor](../.agents/skills/comfy-yue2-executor/SKILL.md)，共用 Comfy MCP 与机器锁，按匹配歌词执行一次并回填真实 FLAC 后听审（多人轮唱编排见 [多人轮唱流程](../.agents/skills/music-video-creator/references/multi-singer-workflow.md)）。
 
 本地 ComfyUI 离线时，共享 MCP 连接层调用 `launch_comfyui` 启动已配置安装并等待就绪，无需用户另外启动 Desktop。启动使用同一回环地址与既有模型环境；已有服务直接复用，启动超时保留启动标记，不重复创建实例。此授权不包含安装、更新、替换模型或重复提交生成。
 
-生成任务的生命周期与 ComfyUI 服务分开：任务结束只释放该执行连接，不关闭服务或主动清除模型缓存。Windows 离线启动由项目独立常驻连接持有，避免临时 MCP 会话的进程树清理连带终止服务；正常任务复用在线实例，常驻观察失败不自动重启。具体状态和恢复规则见[本机环境](local-windows.md)。
+生成任务的生命周期与 ComfyUI 服务分开：任务结束只释放该执行连接，不关闭服务或主动清除模型缓存。Windows 离线启动由项目独立常驻连接持有，避免临时 MCP 会话的进程树清理连带终止服务；正常任务复用在线实例，常驻观察失败不自动重启。
 
-Comfy 的 `VideoSubmissionGuard` 以机器级互斥覆盖提交和整个等待周期。进程丢失后，持久回执继续阻塞未知任务，直到根据原任务证据核实结束。回执以 Canvas `request_id` 标识，位于应用数据目录 `zero-to-story/video`，可由 `LFO_VIDEO_STATE` 指定。诊断用 `python -m lfo.comfy.admission`；`--reconcile REQUEST_ID` 通过 MCP `job` 只读核实原任务，不重提，也不替代画布状态核实。
-
-仅限本机 Windows H3 纯图片参考 R2V 视频（1–9 张、不带首帧）：原服务已实际停止并被同地址新进程替换、原历史丢失、原请求目录仅有一段完整视频且其内嵌提示词、全部参考摘要及输出前缀与冻结快照一致时，可按[受控原视频资源释放](local-windows.md#受控原视频资源释放)核对并留审计，分别释放机器和画布资源。此操作保留原 run 的 `unknown` 和提供方终态未知，不把本地视频标为 `succeeded`、`ACCEPT` 或已通过 `fetch_outputs`；不生成或自动重提。其他模式和证据不足仍保持占用。
-
-如果操作员确认 ComfyUI 重启等事件已使原任务失败或取消、原历史无法再查询，可用 `--operator-reconcile REQUEST_ID --provider-task-id TASK_ID --terminal-status failed|cancelled --reason "..."` 记录核实依据并解除完全匹配的回执。该路径只接受原 Canvas 请求编号和原 Comfy 任务编号，先写入应用数据目录的核实审计记录，再清除回执；它不会改变 Canvas run 状态，也不会提交新任务。`prompt_not_found`、空队列或历史缺失本身都不足以作出失败/取消判断；必须由操作员实际确认原任务终态。
-
-女团、男团或混合组合需要可辨轮唱时，由 [音乐与 MV Skill](../.agents/skills/music-video-creator/references/multi-singer-workflow.md)组织已采用原曲、完整 YuE2 翻唱候选、分离与整句混音。保护原曲伴奏、旋律、Hook 和时间轴；完整混剪听审后冻结实际声源与角色映射。H3 可见演唱使用最终主音轨同窗口片段，按真实槽位绑定 R2V，实际口型仍须验证。人数可配置，但生成次数不证明音色人数，原曲已有和声不等于各角色独立和声。
-
-仅原回执没有远端编号时，另提供已核实旧实例停止、新实例启动的恢复分支：用 `--server-restarted-at <含时区的ISO时间>` 替代 `--provider-task-id`，并给出实际观察原因。重启时间必须晚于原提交且不晚于当前时间，MCP 必须确认原地址服务已就绪。先持久保存原回执和重启证据再解除占用，随后用同一证据核实原 Canvas 请求为失败或取消；不推断原任务曾经成功，不伪造编号，也不自动重提。具体操作见[本机环境](local-windows.md#诊断与恢复)。
+Comfy 的 `VideoSubmissionGuard` 以机器级互斥覆盖提交和整个等待周期。进程丢失后，持久回执继续阻塞未知任务，直到根据原任务证据核实结束。回执以 Canvas `request_id` 标识，位于应用数据目录 `zero-to-story/video`（可由 `LFO_VIDEO_STATE` 指定）。只读诊断用 `python -m lfo.comfy.admission` 与 `--reconcile REQUEST_ID`；ComfyUI 进程重启后的受控资源释放与操作员人工核实解除参数（`--operator-reconcile`）仅在故障恢复时查阅[本机环境·诊断与恢复](local-windows.md#诊断与恢复)，均不自动重提任务或替代画布审片状态。
 
 ## 产出后：一次必要验收
 

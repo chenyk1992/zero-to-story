@@ -61,7 +61,7 @@
 
 ## Skill 路由
 
-只读取当前请求所需的 Skill 和引用；Skill 审查不启动其中的创作、付费调用或部署。职责边界和外部能力规则见[Skill 路由](guides/ai-skill-routing.md)。不要把外部 Skill、工具列表或历史审计文字当成当前宿主已具备的能力。
+宿主已自动索引 `.agents/skills/*/SKILL.md` 的 `frontmatter`（`name` 与 `description`）。Agent 直接按当前请求加载命中的主 `SKILL.md` 及当前阶段所需的 `references/`，**运行时无需预读面向人类读者的 [项目 Skill 目录](guides/ai-skill-routing.md)**。Skill 审查不启动其中的创作、付费调用或部署；跨入口主责边界以[项目共享生产规则](guides/ai-system-prompt.md)为准，不要把外部 Skill、工具列表或历史审计文字当成当前宿主已具备的能力。
 
 ## Agent skills
 

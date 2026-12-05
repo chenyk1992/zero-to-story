@@ -3,7 +3,7 @@ name: douyin-publisher
 description: |
   在抖音创作者中心把本地成片发布到指定账号与合集：上传、标题与简介、双封面（横 4:3 / 竖 3:4）、AI 自主声明、谁可以看、保存权限、定时发布，并在发布后回后台三处核实它确实发出去了。
   Use this skill when the user says「发布抖音」「发抖音」「发到抖音」「上传抖音」「抖音定时发布」「在抖音创作者中心发视频」，或直接贴出视频文件、给出视频文件路径并要求发出去，或说 "douyin publish" / "post to douyin"。
-  不负责选题、脚本、剪辑、封面设计与配音（交 zero-to-story、ai-creator-radar 及视觉/音频类 Skill），也不做点赞评论、涨粉和数据复盘。
+  不负责选题、脚本、剪辑、封面设计与配音（交 zero-to-story 及视觉/音频类 Skill），也不做点赞评论、涨粉和数据复盘。
 ---
 
 # 抖音发布
