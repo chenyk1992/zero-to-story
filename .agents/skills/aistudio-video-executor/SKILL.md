@@ -21,5 +21,6 @@ description: 由 Canvas worker 通过本机 AIStudio2API 执行 Google AI Studio
 
 ## 单次提交与异常恢复
 
-- 经 `POST /v1beta/models/{model}:predictLongRunning` 单次创建任务后立即持久化 `provider_task_id`（`omni-...`），随后仅轮询 `GET /v1/videos/{id}` 并下载 `GET /v1/videos/{id}/content`，不在轮询或下载异常时重新提交。
-- 轮询超时、中途断连、轮询返回 `HTTP 404` 或 `AIStudio2API` 在生成完成前重启丢失记录（`video_not_found`）均遵守“历史缺失不证明远端失败”原则，保持 `status: "unknown"` 与原 `provider_task_id`，仅明确的上游生成失败（`video_generation_failed`）记为 `failed`。
+- 当模型目录声明支持 `generateContent`（当前本机 `AIStudio2API` 的 `gemini-omni-1.2-flash` / `gemini-omni-1.1-flash`）时，通过 `POST /v1beta/models/{model}:generateContent` 与 `generationConfig.response_format` 单次提交，直接接收并校验内联 `video/mp4` 产物；不触发需要 Google Drive OAuth 的 `GenerateAccessToken` 路径。
+- 对未声明 `generateContent` 的异步服务端以及历史 `omni-*` 任务核实，仍保留 `POST /v1beta/models/{model}:predictLongRunning` + `GET /v1/videos/{id}` 轮询及 `GET /v1/videos/{id}/content` 下载（不在轮询或下载异常时重新提交）。
+- 轮询超时、中途断连、轮询返回 `HTTP 404` 或 `AIStudio2API` 在生成完成前重启丢失记录（`video_not_found`）均遵守“历史缺失不证明远端失败”原则，保持 `status: "unknown"` 与原 `provider_task_id`，仅明确的上游生成失败（`video_generation_failed`）或安全拦截记为 `failed`。

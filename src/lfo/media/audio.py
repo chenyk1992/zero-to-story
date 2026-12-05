@@ -223,22 +223,23 @@ class AudioMixer:
         foreground = any(track.duck_group != "background" for track in request.tracks)
         for index, track in enumerate(request.tracks, start=1):
             chain = ["aresample=48000", "asetpts=PTS-STARTPTS"]
-            if track.offset_ms:
-                chain.append(f"adelay={max(0, track.offset_ms)}:all=1")
             gain = track.gain_db + (
                 self.compute_duck(track, foreground) if track.ducking_windows is None else 0
             )
             if gain:
                 chain.append(f"volume={gain}dB")
-            if track.ducking_windows:
-                chain.append(_ducking_filter(track.ducking_windows, request.clip_duration_ms))
             if track.fade_in_ms:
                 chain.append(f"afade=t=in:st=0:d={track.fade_in_ms / 1000:.3f}")
             if track.fade_out_ms and track.duration_ms:
                 start = max(0, track.duration_ms - track.fade_out_ms) / 1000
                 chain.append(f"afade=t=out:st={start:.3f}:d={track.fade_out_ms / 1000:.3f}")
+            if track.offset_ms:
+                chain.append(f"adelay={max(0, track.offset_ms)}:all=1")
+            if track.ducking_windows:
+                chain.append(_ducking_filter(track.ducking_windows, request.clip_duration_ms))
             if target_duration is not None:
-                # Delay/gain/fades must be applied before the bounded pad so a
+                # Track-local gain/fades run before adelay; output-timeline
+                # ducking runs after adelay; both precede the bounded pad so a
                 # short or offset track cannot terminate the output stream.
                 chain.extend(
                     [f"atrim=duration={target_duration}", f"apad=whole_dur={target_duration}"]

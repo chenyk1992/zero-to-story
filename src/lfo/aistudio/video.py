@@ -261,48 +261,89 @@ def execute_snapshot(
 
         stage = "submit"
         emit({"stage": stage})
-        operation_id = api.submit_video(
-            model=normalized["model"],
-            prompt=normalized["prompt"],
-            first_frame=(
-                (normalized["first_frame"]["mime_type"], normalized["first_frame"]["bytes"])
-                if normalized["first_frame"] is not None
-                else None
-            ),
-            reference_images=[(item["mime_type"], item["bytes"]) for item in normalized["references"]],
-            aspect_ratio=normalized["aspect_ratio"],
-            duration_seconds=normalized["duration_seconds"],
-            resolution=normalized["resolution"],
+        supported_methods = model_info.get("supported_generation_methods") if isinstance(model_info, dict) else None
+        use_generate_content = isinstance(supported_methods, list) and "generateContent" in supported_methods
+        first_frame_payload = (
+            (normalized["first_frame"]["mime_type"], normalized["first_frame"]["bytes"])
+            if normalized["first_frame"] is not None
+            else None
         )
-        (output_dir / "submission.json").write_text(
-            json.dumps(
-                {"request_id": normalized["request_id"], "provider_task_id": operation_id},
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        emit({"stage": "polling", "provider_task_id": operation_id})
-        stage = "polling"
-        api.wait_for_video(operation_id)
+        reference_payload = [(item["mime_type"], item["bytes"]) for item in normalized["references"]]
 
-        stage = "collection"
-        emit({"stage": stage, "provider_task_id": operation_id})
-        with tempfile.TemporaryDirectory(prefix=".aistudio-vid-", dir=output_dir) as tmp:
-            candidate = Path(tmp) / "downloaded.mp4"
-            api.download_video(operation_id, candidate)
+        if use_generate_content:
+            generated = api.generate_video(
+                model=normalized["model"],
+                prompt=normalized["prompt"],
+                first_frame=first_frame_payload,
+                reference_images=reference_payload,
+                aspect_ratio=normalized["aspect_ratio"],
+                duration_seconds=normalized["duration_seconds"],
+                resolution=normalized["resolution"],
+            )
+            operation_id = generated.provider_task_id
+            if operation_id:
+                (output_dir / "submission.json").write_text(
+                    json.dumps(
+                        {"request_id": normalized["request_id"], "provider_task_id": operation_id},
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
             emit({"stage": "media_validation", "remote_finished": True, "provider_task_id": operation_id})
             stage = "media_validation"
-            output = materialize_fn(
-                candidate,
-                output_dir,
-                extra_metadata={
-                    "model": normalized["model"],
-                    "requested_duration_seconds": normalized["duration_seconds"],
-                    "requested_resolution": normalized["resolution"],
-                    "provider_task_id": operation_id,
-                },
+            with tempfile.TemporaryDirectory(prefix=".aistudio-vid-", dir=output_dir) as tmp:
+                candidate = Path(tmp) / "generated.mp4"
+                candidate.write_bytes(generated.data)
+                output = materialize_fn(
+                    candidate,
+                    output_dir,
+                    extra_metadata={
+                        "model": normalized["model"],
+                        "requested_duration_seconds": normalized["duration_seconds"],
+                        "requested_resolution": normalized["resolution"],
+                        "provider_task_id": operation_id,
+                    },
+                )
+        else:
+            operation_id = api.submit_video(
+                model=normalized["model"],
+                prompt=normalized["prompt"],
+                first_frame=first_frame_payload,
+                reference_images=reference_payload,
+                aspect_ratio=normalized["aspect_ratio"],
+                duration_seconds=normalized["duration_seconds"],
+                resolution=normalized["resolution"],
             )
+            (output_dir / "submission.json").write_text(
+                json.dumps(
+                    {"request_id": normalized["request_id"], "provider_task_id": operation_id},
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            emit({"stage": "polling", "provider_task_id": operation_id})
+            stage = "polling"
+            api.wait_for_video(operation_id)
+
+            stage = "collection"
+            emit({"stage": stage, "provider_task_id": operation_id})
+            with tempfile.TemporaryDirectory(prefix=".aistudio-vid-", dir=output_dir) as tmp:
+                candidate = Path(tmp) / "downloaded.mp4"
+                api.download_video(operation_id, candidate)
+                emit({"stage": "media_validation", "remote_finished": True, "provider_task_id": operation_id})
+                stage = "media_validation"
+                output = materialize_fn(
+                    candidate,
+                    output_dir,
+                    extra_metadata={
+                        "model": normalized["model"],
+                        "requested_duration_seconds": normalized["duration_seconds"],
+                        "requested_resolution": normalized["resolution"],
+                        "provider_task_id": operation_id,
+                    },
+                )
 
         return {
             "status": "succeeded",

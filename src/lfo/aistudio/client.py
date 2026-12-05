@@ -63,6 +63,13 @@ class GeneratedImage:
 
 
 @dataclass(frozen=True)
+class GeneratedVideo:
+    mime_type: str
+    data: bytes
+    provider_task_id: str | None = None
+
+
+@dataclass(frozen=True)
 class VideoOperationState:
     operation_id: str
     status: str
@@ -368,6 +375,68 @@ class AIStudioClient:
                         catalog[alias.strip()] = item
         return catalog
 
+    def _extract_inline_media(
+        self,
+        response: dict[str, Any],
+        *,
+        mime_prefix: str,
+        media_label: str,
+        task_id: str | None,
+    ) -> tuple[str, bytes]:
+        prompt_feedback = response.get("promptFeedback")
+        if isinstance(prompt_feedback, dict) and prompt_feedback.get("blockReason"):
+            reason = redact_secret(
+                str(prompt_feedback.get("blockReasonMessage") or prompt_feedback["blockReason"]),
+                self.config.api_key,
+            )
+            raise ExecutorError(f"AI Studio 拦截了{media_label}请求：{reason}", provider_task_id=task_id, status="failed")
+
+        candidates = response.get("candidates")
+        if not isinstance(candidates, list) or not candidates:
+            raise ExecutorError(f"AI Studio 未返回候选{media_label}结果", provider_task_id=task_id, status="failed")
+
+        finish_reasons: list[str] = []
+        for candidate in candidates:
+            if not isinstance(candidate, dict):
+                continue
+            content = candidate.get("content")
+            cand_parts = content.get("parts") if isinstance(content, dict) else None
+            if isinstance(cand_parts, list):
+                for part in cand_parts:
+                    if not isinstance(part, dict):
+                        continue
+                    inline = part.get("inlineData") or part.get("inline_data")
+                    if not isinstance(inline, dict):
+                        continue
+                    mime_type = str(inline.get("mimeType") or inline.get("mime_type") or "").strip()
+                    b64_data = inline.get("data")
+                    if mime_type.startswith(mime_prefix) and isinstance(b64_data, str) and b64_data.strip():
+                        raw_b64 = b64_data.strip()
+                        if "," in raw_b64 and raw_b64.startswith("data:"):
+                            raw_b64 = raw_b64.split(",", 1)[1]
+                        padded = raw_b64 + "=" * (-len(raw_b64) % 4)
+                        try:
+                            media_bytes = (
+                                base64.urlsafe_b64decode(padded)
+                                if ("-" in raw_b64 or "_" in raw_b64)
+                                else base64.b64decode(padded)
+                            )
+                        except ValueError as exc:
+                            raise ExecutorError(
+                                f"AI Studio 返回的{media_label} Base64 无法解码",
+                                provider_task_id=task_id,
+                                status="failed",
+                            ) from exc
+                        if media_bytes:
+                            return mime_type, media_bytes
+            finish = redact_secret(str(candidate.get("finishReason") or "").strip(), self.config.api_key)
+            finish_msg = redact_secret(str(candidate.get("finishMessage") or "").strip(), self.config.api_key)
+            if finish or finish_msg:
+                finish_reasons.append(f"{finish} {finish_msg}".strip())
+
+        detail = "；".join(finish_reasons) if finish_reasons else f"响应不含{media_label}数据"
+        raise ExecutorError(f"AI Studio 未生成可用{media_label}：{detail}", provider_task_id=task_id, status="failed")
+
     def generate_image(
         self,
         *,
@@ -406,52 +475,77 @@ class AIStudioClient:
         )
         response_id = response.get("responseId")
         task_id = str(response_id).strip() if isinstance(response_id, str) and response_id.strip() else None
+        mime_type, image_bytes = self._extract_inline_media(
+            response,
+            mime_prefix="image/",
+            media_label="图片",
+            task_id=task_id,
+        )
+        return GeneratedImage(mime_type=mime_type, data=image_bytes, provider_task_id=task_id)
 
-        prompt_feedback = response.get("promptFeedback")
-        if isinstance(prompt_feedback, dict) and prompt_feedback.get("blockReason"):
-            reason = redact_secret(
-                str(prompt_feedback.get("blockReasonMessage") or prompt_feedback["blockReason"]),
-                self.config.api_key,
+    def generate_video(
+        self,
+        *,
+        model: str,
+        prompt: str,
+        first_frame: tuple[str, bytes] | None,
+        reference_images: list[tuple[str, bytes]],
+        aspect_ratio: str,
+        duration_seconds: int,
+        resolution: str,
+    ) -> GeneratedVideo:
+        parts: list[dict[str, Any]] = []
+        if first_frame is not None:
+            mime_type, raw = first_frame
+            parts.append(
+                {
+                    "inlineData": {
+                        "mimeType": mime_type,
+                        "data": base64.b64encode(raw).decode("ascii"),
+                    }
+                }
             )
-            raise ExecutorError(f"AI Studio 拦截了图片请求：{reason}", provider_task_id=task_id, status="failed")
-
-        candidates = response.get("candidates")
-        if not isinstance(candidates, list) or not candidates:
-            raise ExecutorError("AI Studio 未返回候选图片结果", provider_task_id=task_id, status="failed")
-
-        finish_reasons: list[str] = []
-        for candidate in candidates:
-            if not isinstance(candidate, dict):
-                continue
-            content = candidate.get("content")
-            cand_parts = content.get("parts") if isinstance(content, dict) else None
-            if isinstance(cand_parts, list):
-                for part in cand_parts:
-                    if not isinstance(part, dict):
-                        continue
-                    inline = part.get("inlineData") or part.get("inline_data")
-                    if not isinstance(inline, dict):
-                        continue
-                    mime_type = str(inline.get("mimeType") or inline.get("mime_type") or "").strip()
-                    b64_data = inline.get("data")
-                    if mime_type.startswith("image/") and isinstance(b64_data, str) and b64_data.strip():
-                        raw_b64 = b64_data.strip()
-                        if "," in raw_b64 and raw_b64.startswith("data:"):
-                            raw_b64 = raw_b64.split(",", 1)[1]
-                        padded = raw_b64 + "=" * (-len(raw_b64) % 4)
-                        try:
-                            image_bytes = base64.urlsafe_b64decode(padded) if ("-" in raw_b64 or "_" in raw_b64) else base64.b64decode(padded)
-                        except ValueError as exc:
-                            raise ExecutorError("AI Studio 返回的图片 Base64 无法解码", provider_task_id=task_id, status="failed") from exc
-                        if image_bytes:
-                            return GeneratedImage(mime_type=mime_type, data=image_bytes, provider_task_id=task_id)
-            finish = redact_secret(str(candidate.get("finishReason") or "").strip(), self.config.api_key)
-            finish_msg = redact_secret(str(candidate.get("finishMessage") or "").strip(), self.config.api_key)
-            if finish or finish_msg:
-                finish_reasons.append(f"{finish} {finish_msg}".strip())
-
-        detail = "；".join(finish_reasons) if finish_reasons else "响应不含图像数据"
-        raise ExecutorError(f"AI Studio 未生成可用图片：{detail}", provider_task_id=task_id, status="failed")
+        for mime_type, raw in reference_images:
+            parts.append(
+                {
+                    "inlineData": {
+                        "mimeType": mime_type,
+                        "data": base64.b64encode(raw).decode("ascii"),
+                    }
+                }
+            )
+        parts.append({"text": prompt})
+        payload = {
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": {
+                "response_format": [
+                    {
+                        "video": {
+                            "aspect_ratio": aspect_ratio,
+                            "resolution": resolution,
+                            "duration": f"{duration_seconds}s",
+                        }
+                    }
+                ]
+            },
+        }
+        encoded_model = quote(model.strip(), safe="-_.")
+        response = self._request_json(
+            "POST",
+            f"/v1beta/models/{encoded_model}:generateContent",
+            payload,
+            mutating=True,
+            timeout=self.config.video_timeout_seconds,
+        )
+        response_id = response.get("responseId")
+        task_id = str(response_id).strip() if isinstance(response_id, str) and response_id.strip() else None
+        mime_type, video_bytes = self._extract_inline_media(
+            response,
+            mime_prefix="video/",
+            media_label="视频",
+            task_id=task_id,
+        )
+        return GeneratedVideo(mime_type=mime_type, data=video_bytes, provider_task_id=task_id)
 
     def submit_video(
         self,

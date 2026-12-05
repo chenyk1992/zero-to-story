@@ -137,7 +137,7 @@ def _stream_count(path: Path, kind: str) -> tuple[int, int]:
         str(path),
     ]
     try:
-        result = run_command(command, timeout_s=60)
+        result = run_command(command, timeout_s=300)
         streams = json.loads(result.stdout).get("streams", [])
         stream = next((item for item in streams if item.get("codec_type") == kind), None)
         if stream is None or stream.get("nb_read_frames") in (None, "N/A"):

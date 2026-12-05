@@ -16,7 +16,7 @@ CAPABILITY = json.loads((ROOT / ".agents/skills/comfy-video-executor/capability.
 
 
 def snapshot():
-    return {"mode": "t2v", "parameters": {"duration": 5, "aspect_ratio": "16:9", "megapixels": 0.6, "sampler_profile": "native", "steps": 12}, "inputs": {}}
+    return {"mode": "t2v", "parameters": {"duration": 5, "aspect_ratio": "16:9", "megapixels": 0.6, "sampler_profile": "pika_flex_int8", "steps": 6}, "inputs": {}}
 
 
 def test_required_mode_field_is_only_required_in_its_modes():
@@ -44,8 +44,25 @@ def test_four_supported_modes(mode, inputs):
     validate_input_contract({**snapshot(), "mode": mode, "inputs": inputs}, CAPABILITY)
 
 
+@pytest.mark.parametrize("profile,steps", [
+    ("pika_flex_int8", 6),
+    ("pika_flex_nvfp4", 6),
+    ("native", 8),
+])
+def test_supported_sampler_profile_and_steps(profile, steps):
+    data = snapshot()
+    data["parameters"].update(sampler_profile=profile, steps=steps)
+    validate_input_contract(data, CAPABILITY)
+
+
 @pytest.mark.parametrize("mode,patch", [
-    ("i2v", {}), ("t2v", {"sampler_profile": "vdn_turbo", "steps": 9}),
+    ("i2v", {}),
+    ("t2v", {"sampler_profile": "native", "steps": 6}),
+    ("t2v", {"sampler_profile": "native", "steps": 7}),
+    ("t2v", {"sampler_profile": "unsupported_profile", "steps": 8}),
+    ("t2v", {"sampler_profile": "pika_flex_int8", "steps": 8}),
+    ("t2v", {"sampler_profile": "pika_flex_nvfp4", "steps": 8}),
+    ("t2v", {"sampler_profile": "pika_flex_nvfp4", "steps": 5}),
     ("t2v", {"fps": 30}), ("t2v", {"megapixels": -0.4}),
     ("t2v", {"steps": 8.5}), ("t2v", {"reference_image_size": "max"}),
 ])

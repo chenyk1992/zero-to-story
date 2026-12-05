@@ -45,8 +45,12 @@ def validate_input_contract(snapshot: dict[str, Any], capability: dict[str, Any]
             raise ValueError(f"所选方式不支持参数 {key}，请调整后确认")
     for rule in capability.get("parameter_rules", []):
         if all(parameters.get(key) == value for key, value in rule["when"].items()):
-            for key, value in rule["require"].items():
+            for key, value in rule.get("require", {}).items():
                 if parameters.get(key) != value:
+                    raise ValueError(rule["message"])
+            for key, minimum in rule.get("min", {}).items():
+                actual = parameters.get(key)
+                if isinstance(actual, bool) or not isinstance(actual, (int, float)) or actual < minimum:
                     raise ValueError(rule["message"])
 
     rules = capability.get("input_rules", {}).get(snapshot["mode"])

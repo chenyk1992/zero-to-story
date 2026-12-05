@@ -97,9 +97,11 @@ class MockAIStudioServer:
         self.lock = threading.Lock()
         self.image_submits: list[dict[str, Any]] = []
         self.video_submits: list[dict[str, Any]] = []
+        self.video_gc_submits: list[dict[str, Any]] = []
         self.poll_counts: dict[str, int] = {}
         self.download_counts: dict[str, int] = {}
         self.mode: str = "normal"
+        self.video_via_generate_content: bool = False
         self.redirect_target: str | None = None
 
         outer = self
@@ -157,6 +159,11 @@ class MockAIStudioServer:
                                 },
                                 {
                                     "id": "gemini-omni-1.2-flash",
+                                    "supported_generation_methods": (
+                                        ["generateContent", "countTokens"]
+                                        if outer.video_via_generate_content
+                                        else []
+                                    ),
                                     "capability_options": {
                                         "video_aspect_ratios": ["16:9", "9:16"],
                                         "video_output_resolutions": ["360p", "720p", "1080p", "4k"],
@@ -240,6 +247,48 @@ class MockAIStudioServer:
                 length = int(self.headers.get("Content-Length", "0"))
                 payload = json.loads(self.rfile.read(length).decode("utf-8"))
                 if self.path.endswith(":generateContent"):
+                    is_video_gc = isinstance((payload.get("generationConfig") or {}).get("response_format"), list)
+                    if is_video_gc:
+                        with outer.lock:
+                            outer.video_gc_submits.append({"path": self.path, "payload": payload})
+                            mode = outer.mode
+                        if mode == "video_gc_bad_request":
+                            self._send_json(400, {"error": {"message": f"invalid video config ({outer.api_key})"}})
+                            return
+                        if mode == "video_gc_blocked":
+                            self._send_json(
+                                200,
+                                {
+                                    "responseId": "vid-gc-blocked",
+                                    "promptFeedback": {
+                                        "blockReason": "SAFETY",
+                                        "blockReasonMessage": f"video blocked near {outer.api_key}",
+                                    },
+                                },
+                            )
+                            return
+                        self._send_json(
+                            200,
+                            {
+                                "responseId": f"vid-gc-resp-{len(outer.video_gc_submits)}",
+                                "candidates": [
+                                    {
+                                        "content": {
+                                            "parts": [
+                                                {
+                                                    "inlineData": {
+                                                        "mimeType": "video/mp4",
+                                                        "data": base64.b64encode(outer.mp4_bytes).decode("ascii"),
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "finishReason": "STOP",
+                                    }
+                                ],
+                            },
+                        )
+                        return
                     with outer.lock:
                         outer.image_submits.append({"path": self.path, "payload": payload})
                         mode = outer.mode
@@ -800,5 +849,132 @@ def test_canvas_worker_video_unknown_vs_terminal_failed_and_recovery(
         assert reconciled["status"] == "succeeded"
         assert len(reconciled["outputs"]) == 1
         assert len(mock_aistudio.video_submits) == 5
+    finally:
+        service.close()
+
+
+@pytest.mark.parametrize("mode,ref_count,duration_s", [("i2v", 1, 14), ("r2v", 2, 13)])
+def test_canvas_worker_video_generate_content_modes_and_error_redaction(
+    mode: str,
+    ref_count: int,
+    duration_s: int,
+    tmp_path: Path,
+    mock_aistudio: MockAIStudioServer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mock_aistudio.video_via_generate_content = True
+    monkeypatch.setenv("LFO_AISTUDIO_BASE_URL", mock_aistudio.base_url)
+    monkeypatch.setenv("LFO_AISTUDIO_API_KEY", mock_aistudio.api_key)
+
+    settings = CanvasSettings(PROJECT, tmp_path / f"gc-state-{mode}", tmp_path / f"gc-media-{mode}", 0)
+    service = CanvasService(settings, start_worker=True)
+    try:
+        nodes: list[dict[str, Any]] = []
+        edges: list[dict[str, Any]] = []
+        for idx in range(ref_count):
+            img_file = _make_image(settings.media_root / "projects" / "demo" / f"gc-{idx}.png", color="navy")
+            asset = service.media.import_file(str(img_file))
+            nodes.append({"id": f"a{idx}", "type": "asset", "position": {"x": 0, "y": idx * 60}, "data": {"asset": asset}})
+            edges.append(
+                {
+                    "id": f"egc-{idx}",
+                    "source": f"a{idx}",
+                    "sourceHandle": "output",
+                    "target": "vid-gc",
+                    "targetHandle": "first_frame" if mode == "i2v" else "reference_image",
+                }
+            )
+
+        canvas = service.store.create_canvas(
+            f"AI Studio GC 视频 {mode}",
+            {
+                "nodes": [
+                    *nodes,
+                    {
+                        "id": "vid-gc",
+                        "type": "video",
+                        "position": {"x": 220, "y": 40},
+                        "data": {
+                            "prompt": "2D maritime oil painting camera push-in",
+                            "provider": "aistudio-video",
+                            "model": "gemini-omni-1.2-flash",
+                            "mode": mode,
+                            "duration": duration_s,
+                            "aspect_ratio": "9:16",
+                            "options": {"aistudio-video": {"resolution": "1080p"}},
+                        },
+                    },
+                ],
+                "edges": edges,
+                "viewport": {"x": 0, "y": 0, "zoom": 1},
+                "selection": ["vid-gc"],
+            },
+        )
+        confirmed = service.confirm(canvas["id"], "vid-gc", canvas["version"], f"gc-req-{mode}")
+        settled = _wait_terminal(service, confirmed["id"])
+
+        assert settled["status"] == "succeeded", settled.get("error")
+        assert settled["provider_task_id"] == "vid-gc-resp-1"
+        assert len(mock_aistudio.video_submits) == 0
+        assert len(mock_aistudio.video_gc_submits) == 1
+
+        sent = mock_aistudio.video_gc_submits[0]["payload"]
+        parts = sent["contents"][0]["parts"]
+        assert len(parts) == ref_count + 1
+        assert all("inlineData" in p for p in parts[:ref_count])
+        assert parts[-1]["text"] == "2D maritime oil painting camera push-in"
+        assert sent["generationConfig"]["response_format"] == [
+            {
+                "video": {
+                    "aspect_ratio": "9:16",
+                    "resolution": "1080p",
+                    "duration": f"{duration_s}s",
+                }
+            }
+        ]
+        assert settled["outputs"][0]["kind"] == "video"
+        assert settled["outputs"][0]["metadata"]["width"] == 320
+
+        if mode == "i2v":
+            for error_mode in ("video_gc_bad_request", "video_gc_blocked"):
+                mock_aistudio.mode = error_mode
+                fail_canvas = service.store.create_canvas(
+                    f"GC 失败 {error_mode}",
+                    {
+                        "nodes": [
+                            *nodes,
+                            {
+                                "id": "vid-fail",
+                                "type": "video",
+                                "position": {"x": 220, "y": 40},
+                                "data": {
+                                    "prompt": "test failure",
+                                    "provider": "aistudio-video",
+                                    "model": "gemini-omni-1.2-flash",
+                                    "mode": "i2v",
+                                    "duration": 5,
+                                    "aspect_ratio": "9:16",
+                                    "options": {"aistudio-video": {"resolution": "1080p"}},
+                                },
+                            },
+                        ],
+                        "edges": [
+                            {
+                                "id": "efail-0",
+                                "source": "a0",
+                                "sourceHandle": "output",
+                                "target": "vid-fail",
+                                "targetHandle": "first_frame",
+                            }
+                        ],
+                        "viewport": {"x": 0, "y": 0, "zoom": 1},
+                        "selection": ["vid-fail"],
+                    },
+                )
+                r_fail = service.confirm(fail_canvas["id"], "vid-fail", fail_canvas["version"], f"req-{error_mode}")
+                s_fail = _wait_terminal(service, r_fail["id"])
+                assert s_fail["status"] == "failed"
+                assert mock_aistudio.api_key not in (s_fail.get("error") or "")
+                assert "[REDACTED]" in (s_fail.get("error") or "")
     finally:
         service.close()
