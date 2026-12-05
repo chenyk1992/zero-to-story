@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from lfo.canvas.capabilities import CapabilityCatalog
 from lfo.canvas.review_materials import prepare_video_review
 from lfo.canvas.service import CanvasService
 from lfo.canvas.settings import CanvasSettings
@@ -89,7 +90,12 @@ def test_tampered_candidate_is_repaired_but_changed_source_is_rejected(clip):
         prepare_video_review(output, clip.parent)
 
 
-def _service_run(tmp_path):
+def _service_run(tmp_path, monkeypatch):
+    capability = CapabilityCatalog(PROJECT).get("comfy")
+    monkeypatch.setattr(
+        CapabilityCatalog, "get",
+        lambda *_args, **_kwargs: {**capability, "installed": True, "available": True},
+    )
     service = CanvasService(CanvasSettings(PROJECT, tmp_path / "state", tmp_path / "media"),
                             start_worker=False)
     canvas = service.store.create_canvas("test", {"nodes": [{"id": "v", "type": "video",
@@ -102,8 +108,8 @@ def _service_run(tmp_path):
     return service, run
 
 
-def test_success_automatically_exposes_materials_without_content_acceptance(tmp_path, clip):
-    service, run = _service_run(tmp_path)
+def test_success_automatically_exposes_materials_without_content_acceptance(tmp_path, clip, monkeypatch):
+    service, run = _service_run(tmp_path, monkeypatch)
     try:
         result = service.complete_agent(run["id"], "owner", outputs=[{"path": str(clip), "kind": "video"}])
         assert result["status"] == "succeeded" and result["review"] is None
@@ -117,7 +123,7 @@ def test_success_automatically_exposes_materials_without_content_acceptance(tmp_
 
 
 def test_material_failure_keeps_successful_run_and_does_not_hold_confirmation_lock(tmp_path, clip, monkeypatch):
-    service, run = _service_run(tmp_path)
+    service, run = _service_run(tmp_path, monkeypatch)
     calls = []
     def fail(*_args):
         assert service._confirm_lock.acquire(blocking=False)

@@ -249,7 +249,7 @@ def test_input_change_is_detected_before_request(observer, media, tmp_path, monk
     monkeypatch.setattr(observer.shutil, "copyfile", copy_and_change)
     with pytest.raises(RuntimeError):
         observer.observe(media, tmp_path / "changed.json", prepare_only=True)
-    assert json.loads((tmp_path / "changed.json").read_text())["status"] == "failed"
+    assert json.loads((tmp_path / "changed.json").read_text(encoding="utf-8"))["status"] == "failed"
 
 
 def test_cannot_replace_source_media(observer, media):
