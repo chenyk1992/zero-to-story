@@ -53,7 +53,7 @@ description: 将灵感、小说、剧本或短剧交接转成影视故事板、�
 2. **按体量分级记录可执行计划（渐进披露）。**
    - **轻量短片档（默认用于 `<= 5` 个 Panel、单场景或简单双场景、无复杂原著线索回收的原创短片或局部试拍）**：使用[轻量故事板模板](assets/storyboard_lite.template.md)在一张合并表中记录可读场景稿、角色/场景固定锚点、Setup 与 Panel 生成计划，免填覆盖矩阵、复杂度预算表、6-Beat 映射表及整章 `creative_blueprint.json`。
    - **完整工程档（用于 `> 5` 个 Panel、长篇小说/多集改编、跨场次伏笔与状态链追踪，或用户明确要求完整账本时）**：使用[完整故事板模板](assets/storyboard_brief.template.md)保存创作正文，并按 [v2 规范](references/creative-blueprint.md)编译 `creative_blueprint.json` 做静态预检。
-3. **准备必要资产。** 启用完整工程档时先运行蓝图静态预检，按报错修正后复核。按[角色图用途](references/creative-assets.md#角色设定图)决定复用、新建或仅用固定文字；已决定制作[完整设定图](assets/character_card_prompt.template.md)时保留三视图与半身变化规格。分镜板和关键帧按当前 Panel 控制需要准备，`planning_only` 保持规划用途。实际资产做一次用途检查。
+3. **准备必要资产。** 启用完整工程档时先运行蓝图静态预检，按报错修正后复核。按[角色图用途](references/creative-assets.md#角色设定图)决定复用、新建或仅用固定文字；已决定制作[完整设定图](assets/character_card_prompt.template.md)时保留三视图与半身变化规格。按[角色声音参考卡](references/creative-assets.md#角色声音参考卡)按出场与发声频次分级：跨多镜/多集高频发声且采用支持 `reference_audio` 的 R2V 路线时，同步为这些核心角色准备并听审声音参考卡（通过 `qwen3-tts` VoiceDesign 生成或从已 `ACCEPT` 片段提取）；一次性配角与纯 T2V/I2V 镜头不建声音卡，直接沿用视频原生发声。分镜板和关键帧按当前 Panel 控制需要准备，`planning_only` 保持规划用途。实际资产做一次用途检查。
 4. **写提示词并交接。** 将已确定的单 Panel 事实交给 H3 Skill，把返回提示词与素材、参数原样交给 [canvas-workspace](../canvas-workspace/SKILL.md)。每个 Panel 对应一个视频节点。已有授权覆盖时按共享规则执行；只要草稿时停在保存。
 5. **处理实际结果。** 按视频验收做一次结论。下游需要精确首帧时，才从已接受视频提取真实尾帧。用户要求完整成片或先做有声故事板预演时，可使用 `python -m lfo.media.story_edit`（`lfo.story.preview.v1` Animatic 或 `lfo.story.edit.v1` 确定性后期，支持接缝过渡、J/L-cut、混音避让、响度对齐与字幕/净版输出）完成确定性后期和一次最终视听检查。
 
