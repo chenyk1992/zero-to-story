@@ -1,47 +1,27 @@
 ---
 name: google-flow-relay
-description: 用户明确选择在 Google Flow 网页消耗订阅点数生成多镜视频时，沿用 zero-to-story 分镜与资产，按「提示词导出 → 连点并发提交 → 批量收片 → 一键纯字幕/配音成片」四阶段人机接力生产。不绕过 reCAPTCHA，不替代画布本地 Comfy/AIStudio 后端。
+description: 用户明确选用 Google Flow 网页订阅积分生成多镜视频时，沿用 zero-to-story 分镜与素材，优先调用独立部署的外部 google-flow-mcp，未安装时退回通用浏览器流程；按一次文字授权提交、收片审片，后期统一收口至项目核心剪辑链路。
 ---
 
-# Google Flow 人机接力批产与后期
+# Google Flow 接力薄规则层
 
-遵守[项目共享生产规则](../../../guides/ai-system-prompt.md)与[内置浏览器规范](../control-in-app-browser/SKILL.md)。本 Skill 只在用户明确选用 **Google Flow 网页**消耗其订阅点数时使用；上游剧本、分镜、参考图和验收沿用 [zero-to-story](../zero-to-story/SKILL.md)，统一配音沿用 [qwen3-tts](../qwen3-tts/SKILL.md)。
+遵守[项目共享生产规则](../../../guides/ai-system-prompt.md)。本 Skill 只作为**薄规则层**，在用户明确选用 **Google Flow 网页订阅积分**生成视频时启用；剧本、分镜、参考素材、审片采用与后期成片均留在主项目，不内嵌 Flow 页面 DOM 逻辑或重复剪辑脚本。
 
-## 安全与合规边界
+## 三层边界
 
-- **严禁自动点击生成**：Agent 只负责切换参数、挂载参考图与填入提示词；每次 `开始生成` 必须由用户在真实浏览器页面手动点击，绝不尝试绕过或破解 `reCAPTCHA Enterprise`。
-- **禁止非官方逆向通道**：不操作 `flow2api` 等逆向网关，不提取 Cookie/Token 或接第三方打码服务。
-- **不覆盖原画布产物**：Flow 重制片段与成片保存到 `workspace/projects/<project_id>/<ep>/flow_remake/` 与 `final/`，保留原画布节点和 H3 成片不变。
+1. **主项目层（`zero-to-story` / `canvas-workspace` / `lfo.media.story_edit`）**：通过 [zero-to-story](../zero-to-story/SKILL.md) 与 [canvas-workspace](../canvas-workspace/SKILL.md) 管理分镜、提示词、参考素材、审片采用与最终剪辑，不维护独立提示词导出或拼接脚本。
+2. **独立外部 MCP 层（优先）与浏览器退回**：执行前先检查当前宿主是否已挂载独立外部 `google-flow-mcp`（Playwright + CDP 连接用户已登录 Chrome）。可用时优先调用其专用工具；未安装或未连接时平滑退回 [control-in-app-browser](../control-in-app-browser/SKILL.md) 通用网页流程。
+3. **本薄规则层**：只约束批次文字授权、安全边界、四步接力流程与回填口径。
 
-## 四阶段「连点并发 + 批量收片」流程
+## 批次授权与执行边界
 
-### 阶段 1：导出紧凑提示词包与一次传图
+- **一次文字授权**：首次提交前，向用户列明 Flow 账号与项目、镜头或批次范围、模型、每镜生成次数（默认 `x1`）及可得的积分预估，取得明确文字授权后再提交。同范围、同输入继续沿用该授权；新增镜头、变更规格或超出原次数时，只确认超出部分。遇到超时或状态未知，先在原项目队列核对生成记录，确认前不重发。
+- **严禁逆向与凭证触碰**：不提取 Cookie/Token、不操作 `flow2api` 等逆向网关、不绕过或破解 `reCAPTCHA Enterprise`；遇登录墙、生成前确认阻断或人机验证时，立即暂停并请用户在官方页面完成，随后核对原请求状态再继续。
+- **保留原画布产物**：下载的 Flow 成片作为外部合法素材登记，保留原有画布运行记录与本地产物。
 
-1. 运行 [export_flow_prompts.py](scripts/export_flow_prompts.py)，从画布 JSON 自动提取目标 Panel 的顺序、时长、画幅、参考图依赖，并把 H3 提示词转为紧凑英文 Flow 提示词（默认单条 `<= 1350` 字符，防止长会话浏览器子代理上下文截断）：
-   ```powershell
-   ./.venv/Scripts/python.exe .agents/skills/google-flow-relay/scripts/export_flow_prompts.py --canvas-json <canvas.json> --out-dir <flow_remake_dir>
-   ```
-2. **复用同剧 Flow 项目库**：同系列后续集数复用同一个 Google Flow 项目，仅把本集新增且不在库里的参考图集中复制到 `<flow_remake_dir>/refs/`，由用户在 Flow 素材弹窗一次性全选上传。
+## 四步精简工作流
 
-### 阶段 2：连点并发提交（每批 4–6 镜，不等出片）
-
-1. Agent 切换 Flow 设置为 `视频` / `素材`（或用户指定的 `帧`）/ 目标模型 / 目标画幅与时长 / **`x1`**，按顺序挂载当前镜所需参考图并填入 `flow_batch_plan.json` 对应提示词。
-2. 告知用户当前镜编号与预计点数，请用户点击 `→`（开始生成）。
-3. **用户点完后不等出片**，Agent 立即清空输入框并挂载/填写下一镜，直到整批 4–6 镜全部在 Flow 后台并发排队。
-
-### 阶段 3：批量收片与抽帧核查
-
-1. 整批在 Flow 生成完成后，Agent 逐个打开各镜 `更多选项` → `下载` → **`720p 原始尺寸`**（0 额外点数，不点付费 1080p/4K 重塑）。
-2. 复制到 `<flow_remake_dir>/clips/P00k.mp4`，用 `ffprobe` 和 6 帧接触表做技术与关键动作核查，对显著穿帮镜单独补点重生成。
-
-### 阶段 4：一键故事片后期成片（默认纯字幕，不加 HUD 框）
-
-1. 若本集有统一音色旁白/独白，按 [qwen3-tts](../qwen3-tts/SKILL.md) 在画布生成或克隆各句 `speech.flac`。
-2. 准备精简 JSON 清单并运行 [assemble_story_final.py](scripts/assemble_story_final.py)：
-   ```powershell
-   ./.venv/Scripts/python.exe .agents/skills/google-flow-relay/scripts/assemble_story_final.py --manifest <manifest.json>
-   ```
-   - 保持原生分辨率与 `24 fps` 零裁边拼接，每段边界 `40ms` 音频淡入淡出。
-   - 按实测语音时长自动落入对应镜头安全窗（仅超窗时温和 `atempo <= 1.15`），以 `sidechaincompress` 柔和压低原片环境/拟音轨后混音限幅。
-   - **默认只压制底部干净中文字幕与 `.srt`，不生成任何英文 HUD 或悬浮框**；仅当用户明确要求且给出精确坐标/文案时才在清单 `overlays` 中声明。
-3. 交付后检查输出成片的 `ffprobe`、`volumedetect`、全帧解码 0 报错和字幕抽帧预览图，并标明音频听审待用户实听确认。
+1. **准备分镜与素材**：直接通过 `canvas_read` 读取已保存的镜头规格、提示词与绑定参考素材，剥离 H3 专属标签（如 `<Subject N>`、`<Picture N>`、`retention_analysis`）并保持当前作品自身画风（严禁强加固定跨作品风格前缀）。
+2. **授权提交与尾帧接力**：取得一次文字授权后，优先通过独立外部 `google-flow-mcp`（或退回浏览器流程）在官方 Flow 提交已就绪镜头。同镜需要连续接力时，优先使用 Flow 内置 Extend；需跨镜首帧接力时，等上游成片审片采用并提取真实尾帧后，以「帧」模式绑定首帧再提交下游镜头。
+3. **批量收片、审片与归档**：统一下载 **`720p 原始尺寸`**（0 额外积分，不点付费重塑）至 `workspace/projects/<project_id>/flow_remake/clips/`。用 `ffprobe` 核对规格并按[故事视频验收](../zero-to-story/references/video-qc.md)做实际视听检查与采用记录；按[项目共享生产规则](../../../guides/ai-system-prompt.md)通过标准画布能力（如 `canvas_import_media` 或记录到节点 `derived_outputs`，不伪造 run）登记外部合法素材。
+4. **后期成片**：统一配音沿用 [qwen3-tts](../qwen3-tts/SKILL.md)；剪辑拼接、混音与纯字幕压制统一使用项目核心 `python -m lfo.media.story_edit`（不另写独立剪辑脚本）。

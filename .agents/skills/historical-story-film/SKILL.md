@@ -25,7 +25,7 @@ description: |
 | 给文章链接/文档/原视频，优先剪用原始媒体做资讯片 | [news-explainer-video](../news-explainer-video/SKILL.md) | 本 Skill 面向「历史档案＋视觉重现＋旁白锁时轴」 |
 | 虚构小说、常规影视对白剧、微短剧 | [zero-to-story](../zero-to-story/SKILL.md) / [short-drama-production](../short-drama-production/SKILL.md) | 不强套虚构剧 6-Beat 或付费点规则 |
 | 节点保存与唯一执行入口 | [canvas-workspace](../canvas-workspace/SKILL.md) | 图片、音乐、TTS、视频均经 Canvas 节点并在确认/授权后运行；本机 H3 单镜提示词可协同 [h3-prompt-writing](../h3-prompt-writing/SKILL.md) |
-| 成片验收后对外分发 | [douyin-publisher](../douyin-publisher/SKILL.md) | 仅在用户明确要求发抖音时交接；大文件超内置浏览器 50 MiB 上限时同页手动选原片并走三处核实 |
+| 成片验收后对外分发 | [douyin-publisher](../douyin-publisher/SKILL.md) | 仅在用户明确要求发抖音时交接；原片直接自动化上传，不压缩、不改画幅，三处核实由该 Skill 负责 |
 
 工作区与数据边界：项目素材、中间音频、时间表与故事板保存于 `workspace/projects/<project_id>/`，最终交付物统一落于 `workspace/projects/<project_id>/final/`，临时测试脚本与抽帧/实听缓存放入会话 `scratch/`。
 

@@ -43,7 +43,7 @@
 | [qwen3-tts](../.agents/skills/qwen3-tts/SKILL.md) | 本地 Qwen3-TTS 预置多语配音、声音设计与音色克隆准备 | 台词、转写与授权准备，经 Canvas 音频节点生成与听审 |
 | [voice-clone](../.agents/skills/voice-clone/SKILL.md) | MiniMax 授权参考音频转 `voice_id` | 仅在用户明确需要 MiniMax 音色克隆时调用 |
 | [canvas-workspace](../.agents/skills/canvas-workspace/SKILL.md) | 项目节点画布编辑、运行确认、结果回填与生产接续 | 唯一生产入口操作层；保存草稿不自动触发生成 |
-| [google-flow-relay](../.agents/skills/google-flow-relay/SKILL.md) | Google Flow 网页端订阅点数人机接力批产 | 用户明确选用 Flow 网页时导出提示词、辅助填词（人工点击生成）、批量收片与纯字幕成片 |
+| [google-flow-relay](../.agents/skills/google-flow-relay/SKILL.md) | Google Flow 网页端订阅积分生成薄规则层 | 优先调用独立外部 `google-flow-mcp`，未安装退回通用浏览器；一次授权提交、收片审片，后期统一走 `lfo.media.story_edit` |
 | [control-in-app-browser](../.agents/skills/control-in-app-browser/SKILL.md) | 控制工作区内置 Chromium 浏览器标签页 | 页面快照、UID 交互、登录接管与不可逆副作用确认；只约束浏览器工具面 |
 | [douyin-publisher](../.agents/skills/douyin-publisher/SKILL.md) | 本地成片发布到抖音创作者中心 | 上传、标题合集、横竖双封面、AI 声明、定时发布及后台三处核实 |
 
