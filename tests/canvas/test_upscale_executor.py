@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from lfo.comfy import transport, upscale
+from lfo.comfy import transport
+from lfo.comfy.models import upscale
 
 PROJECT = Path(__file__).resolve().parents[2]
 

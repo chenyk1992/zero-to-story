@@ -4,15 +4,16 @@ import copy
 import hashlib
 import json
 import threading
+import wave
 from pathlib import Path
 
 import pytest
 
-from lfo.canvas.client import CanvasClient
 from lfo.canvas.graph import CanvasError
 from lfo.canvas.server import CanvasHTTPServer
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 
 @pytest.fixture
@@ -29,32 +30,60 @@ def graph():
                                 "model": "image_gen", "mode": "create"}}], "edges": []}
 
 
-def test_preflight_failure_prevents_request_and_readiness_is_read_only(service, monkeypatch):
-    canvas = service.store.create_canvas("MV", graph())
-    monkeypatch.setattr("lfo.canvas.service.inspect_mv_panel", lambda *args, **kwargs: {
-        "applicable": True, "ready": False, "issues": [{"code": "text_missing", "message": "缺少歌词图"}]})
-    ready = service.readiness(canvas["id"], "image")
-    assert not ready["ready"] and ready["issues"][0]["code"] == "text_missing"
+def test_singing_preflight_blocks_before_creation_and_freezes_selected_audio(service):
+    song = service.settings.media_root / "song.wav"
+    song.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(song), "wb") as stream:
+        stream.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        stream.writeframes(bytes(48000))
+    digest = hashlib.sha256(song.read_bytes()).hexdigest()
+    panel = {"shot_id": "S01", "script_excerpt": "合唱", "mode": "r2v", "visible_singing": True,
+             "song_window_ms": {"start": 0, "end": 3000}, "input_bindings": []}
+    production = {
+        "schema_version": 1, "script": {"node_id": "script", "version": "v1"},
+        "song": {"node_id": "song", "sha256": digest, "duration_ms": 3000,
+                 "imported_selection": {"decision": "ACCEPT", "asset_sha256": digest,
+                                        "source": "本地音轨", "evidence": "采用该混剪"}},
+        "panels": {"video": panel},
+    }
+    position = {"x": 0, "y": 0}
+    data = {"provider": "comfy", "model": "h3", "mode": "r2v", "duration": 3,
+            "aspect_ratio": "16:9", "megapixels": 0.6, "prompt": "合唱 <Audio 2>",
+            "options": {"comfy": {"sampler_profile": "native", "steps": 8}}}
+    draft = {"workspace": {"mv_production": production}, "nodes": [
+        {"id": "script", "type": "document", "position": position, "data": {"content": "合唱"}},
+        {"id": "song", "type": "asset", "position": position, "data": {"asset": {
+            "path": str(song), "kind": "audio", "sha256": digest, "metadata": {"duration_ms": 3000},
+        }}},
+        {"id": "video", "type": "video", "position": position, "data": data},
+    ], "edges": [{"id": "audio", "source": "song", "target": "video", "sourceHandle": "output",
+                  "targetHandle": "reference_audio"}]}
+    canvas = service.store.create_canvas("MV", draft)
+    canvas_id = canvas["id"]
+    ready = service.readiness(canvas_id, "video")
+    assert not ready["ready"] and ready["issues"][0]["code"] == "mv_song_audio_tag_missing"
     with pytest.raises(CanvasError) as error:
-        service.confirm(canvas["id"], "image", canvas["version"], "blocked")
+        service.confirm(canvas_id, "video", canvas["version"], "blocked")
     assert error.value.code == "mv_preflight_failed"
-    assert service.store.list_runs(canvas["id"]) == []
-    assert service.store.get_canvas(canvas["id"]) == canvas
+    assert service.store.list_runs(canvas_id) == []
+    assert service.store.get_canvas(canvas_id) == canvas
+    data["prompt"] = "合唱 <d><Audio 1></d>"
+    canvas = service.store.save_canvas(canvas_id, canvas["version"], draft)
+    assert not service.readiness(canvas_id, "video")["ready"]
 
-
-def test_context_frozen_and_metadata_drift_invalidates_run(service, monkeypatch):
-    canvas = service.store.create_canvas("MV", graph())
-    context = {"declaration_fingerprint": "original", "media_versions": []}
-    monkeypatch.setattr("lfo.canvas.service.inspect_mv_panel", lambda *args, **kwargs: {
-        "applicable": True, "ready": True, "issues": [], "context": context})
-    monkeypatch.setattr("lfo.canvas.service.mv_metadata_fingerprint", lambda *args: "original")
-    run = service.confirm(canvas["id"], "image", canvas["version"], "valid")
-    context["declaration_fingerprint"] = "mutated"
-    assert run["snapshot"]["production_context"]["declaration_fingerprint"] == "original"
-    assert service.runs(canvas["id"])[0]["matches_current"] is True
-    monkeypatch.setattr("lfo.canvas.service.mv_metadata_fingerprint", lambda *args: "changed")
-    assert service.runs(canvas["id"])[0]["matches_current"] is False
-    assert service.store.get_run(run["id"])["snapshot"]["production_context"]["declaration_fingerprint"] == "original"
+    data["prompt"] = "合唱 <Audio 1>"
+    saved = service.store.save_canvas(canvas_id, canvas["version"], draft)
+    assert service.readiness(canvas_id, "video")["ready"]
+    run = service.confirm(canvas_id, "video", saved["version"], "valid")
+    snapshot = run["snapshot"]
+    assert snapshot["inputs"]["reference_audios"][0]["sha256"] == digest
+    assert snapshot["production_context"]["panel"]["song_reference"]["sha256"] == digest
+    assert service.runs(canvas_id)[0]["matches_current"] is True
+    panel["visible_singing"] = False
+    service.store.save_canvas(canvas_id, saved["version"], draft)
+    assert service.runs(canvas_id)[0]["matches_current"] is False
+    frozen = service.store.get_run(run["id"])["snapshot"]
+    assert frozen["production_context"]["panel"]["visible_singing"] is True
 
 
 def test_metrics_paginate_events_without_writes(service, monkeypatch):
@@ -69,7 +98,7 @@ def test_metrics_paginate_events_without_writes(service, monkeypatch):
     def summarize(runs, passed_events, **kwargs):
         assert passed_events == events
         return {"events_seen": len(passed_events)}
-    monkeypatch.setattr("lfo.canvas.service.summarize_production", summarize)
+    monkeypatch.setattr("lfo.canvas.service.reads.summarize_production", summarize)
     assert service.production_summary(canvas["id"])["events_seen"] == 205
     assert cursors == [0, 100, 200, 205]
     assert service.store.get_canvas(canvas["id"]) == canvas

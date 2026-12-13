@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
 
 
 def _digest(path: Path) -> str:

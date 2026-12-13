@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from lfo.comfy import qwen_image as qwen
+from lfo.comfy.models import qwen_image as qwen
 
 
 def snapshot(tmp_path, mode="create", count=0):
@@ -223,7 +223,7 @@ def test_output_dimensions_must_match_frozen_request(tmp_path, monkeypatch):
 
 
 def test_capability_rejects_gif_before_worker_runs(tmp_path):
-    from lfo.canvas.input_contract import validate_input_contract
+    from lfo.contracts.input_contract import validate_input_contract
     cap = json.loads((qwen.SKILL_ROOT / "capability.json").read_text(encoding="utf-8"))
     value = snapshot(tmp_path, "reference", 1)
     value["inputs"]["reference_images"][0]["path"] = "animation.gif"
@@ -366,7 +366,7 @@ def test_nearly_opaque_alpha_is_not_a_removed_background(tmp_path, monkeypatch):
 def test_browser_qwen_confirmation_needs_no_host_and_shares_video_slot(tmp_path, monkeypatch):
     from lfo.canvas.capabilities import CapabilityCatalog
     from lfo.canvas.service import CanvasService
-    from lfo.canvas.settings import CanvasSettings
+    from lfo.runtime.settings import CanvasSettings
 
     cap = json.loads((qwen.SKILL_ROOT / "capability.json").read_text(encoding="utf-8"))
     cap.update(installed=True, available=True)

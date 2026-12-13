@@ -8,9 +8,9 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from lfo.canvas.client import CanvasClient
-from lfo.canvas.settings import CanvasSettings
 from lfo.comfy.admission import release_recovered_video_submission
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 
 def main() -> None:

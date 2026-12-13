@@ -10,9 +10,9 @@ import pytest
 from lfo.canvas.capabilities import CapabilityCatalog
 from lfo.canvas.graph import resolve_snapshot, validate_graph
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
 from lfo.comfy import transport
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 
@@ -31,7 +31,7 @@ def snapshot(mode: str = "song") -> dict:
 
 
 def test_song_keeps_caption_lyrics_and_seed_separate():
-    from lfo.comfy.minimax_music import prepare_workflow
+    from lfo.comfy.models.minimax_music import prepare_workflow
 
     workflow, normalized = prepare_workflow(snapshot())
     encode = workflow["4"]["inputs"]
@@ -45,7 +45,7 @@ def test_song_keeps_caption_lyrics_and_seed_separate():
 
 
 def test_instrumental_rejects_lyrics_and_unexpected_media():
-    from lfo.comfy.minimax_music import prepare_workflow
+    from lfo.comfy.models.minimax_music import prepare_workflow
 
     value = snapshot("instrumental")
     with pytest.raises(ValueError):
@@ -66,7 +66,7 @@ def test_instrumental_rejects_lyrics_and_unexpected_media():
     {"node_type": "video"},
 ])
 def test_invalid_input_stops_before_io(patch):
-    from lfo.comfy.minimax_music import prepare_workflow
+    from lfo.comfy.models.minimax_music import prepare_workflow
 
     value = snapshot()
     value.update(copy.deepcopy(patch))
@@ -75,7 +75,7 @@ def test_invalid_input_stops_before_io(patch):
 
 
 def test_missing_models_prevent_submission(tmp_path, monkeypatch):
-    from lfo.comfy import minimax_music as music
+    from lfo.comfy.models import minimax_music as music
 
     monkeypatch.setattr(transport, "ready_session", lambda *_: nullcontext(object()))
     monkeypatch.setattr(transport, "model_files", lambda *_: [])
@@ -85,8 +85,8 @@ def test_missing_models_prevent_submission(tmp_path, monkeypatch):
 
 
 def test_unknown_music_keeps_original_task_receipt(tmp_path, monkeypatch):
-    from lfo.comfy import minimax_music as music
     from lfo.comfy.admission import inspect_submission
+    from lfo.comfy.models import minimax_music as music
 
     calls = []
     monkeypatch.setattr(transport, "ready_session", lambda *_: nullcontext(object()))
@@ -140,7 +140,7 @@ def test_music_capability_queues_one_frozen_canvas_request(tmp_path, monkeypatch
 
 def test_actual_flac_delivery_records_real_shorter_duration(tmp_path):
     from lfo.canvas.media import CanvasMedia
-    from lfo.comfy.minimax_music import materialize_audio
+    from lfo.comfy.models.minimax_music import materialize_audio
 
     source = tmp_path / "remote.flac"
     run_command([os.environ.get("LFO_FFMPEG") or "ffmpeg", "-v", "error", "-f", "lavfi",

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterable
 from typing import Any
 
+from lfo.runtime.client import edit_receipt
+
 from .graph import CanvasError
+
+__all__ = ["canvas_view", "edit_receipt"]
 
 
 def _short(value: Any, limit: int = 160) -> str:
@@ -70,26 +73,4 @@ def canvas_view(
         "edges_truncated": len(relevant) > 200, "edge_count": len(edges),
         "workspace": {key: _short(workspace.get(key), 320) for key in ("story", "chapter", "summary") if key in workspace},
         "page": {"offset": offset, "limit": limit, "total": len(nodes), "next_offset": offset + limit if offset + limit < len(nodes) else None},
-    }
-
-
-def edit_receipt(
-    canvas: dict[str, Any], operations: list[dict[str, Any]], *,
-    affected_node_ids: Iterable[str] = (),
-) -> dict[str, Any]:
-    changed = set(affected_node_ids)
-    for operation in operations:
-        if operation.get("node_id"):
-            changed.add(operation["node_id"])
-        node = operation.get("node")
-        if isinstance(node, dict) and node.get("id"):
-            changed.add(node["id"])
-        edge = operation.get("edge")
-        if isinstance(edge, dict):
-            changed.update(edge[key] for key in ("source", "target") if key in edge)
-    return {
-        "id": canvas["id"], "name": _short(canvas["name"]), "version": canvas["version"],
-        "changed_node_ids": sorted(changed)[:20], "changed_node_count": len(changed),
-        "changed_nodes_truncated": len(changed) > 20,
-        "node_count": len(canvas["graph"]["nodes"]), "edge_count": len(canvas["graph"]["edges"]),
     }

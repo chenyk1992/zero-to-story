@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lfo.media._ffmpeg import probe
+from lfo.io.ffmpeg import probe
 from lfo.media.speech_edit import (
     ConfirmedSilentInterval,
     ProtectedSpeechInterval,

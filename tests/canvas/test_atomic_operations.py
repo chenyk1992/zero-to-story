@@ -14,8 +14,8 @@ import pytest
 from lfo.canvas.graph import CanvasError, GraphValidationError, resolve_snapshot
 from lfo.canvas.server import CanvasHTTPServer
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
 from lfo.canvas.store import VersionConflictError
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 

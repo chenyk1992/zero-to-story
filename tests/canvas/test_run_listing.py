@@ -8,7 +8,7 @@ from time import perf_counter
 from lfo.canvas.graph import resolve_snapshot
 from lfo.canvas.media import creative_snapshot
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 
 def test_large_history_resolves_once_per_node_and_checks_each_file(tmp_path, monkeypatch):
@@ -28,7 +28,7 @@ def test_large_history_resolves_once_per_node_and_checks_each_file(tmp_path, mon
         def counted(canvas, node_id, runs):
             counts[node_id] += 1
             return resolve_snapshot(canvas, node_id, runs)
-        monkeypatch.setattr("lfo.canvas.service.resolve_snapshot", counted)
+        monkeypatch.setattr("lfo.canvas.service.reads.resolve_snapshot", counted)
         checked = []
         monkeypatch.setattr(service.media, "inputs_unchanged", lambda snapshot: checked.append(snapshot) or True)
         start = perf_counter()

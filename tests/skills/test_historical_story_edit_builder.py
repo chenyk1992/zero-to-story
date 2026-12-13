@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
 from lfo.media.story_edit import validate_story_edit
 
 SCRIPT_PATH = (

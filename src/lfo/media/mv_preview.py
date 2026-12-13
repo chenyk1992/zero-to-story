@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from lfo.media._ffmpeg import probe, run_command
+from lfo.io.ffmpeg import probe, run_command
 from lfo.media.audio import AudioMixer, AudioMixRequest, AudioTrack
 from lfo.media.mv_render import render_visual_segments, validate_cache_directory
 from lfo.media.mv_subtitles import render_ass

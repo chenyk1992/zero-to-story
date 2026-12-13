@@ -25,8 +25,8 @@ def _save_new(path: Path, value: dict) -> None:
 
 
 def _canvas_read(canvas_id: str, suffix: str) -> dict:
-    from lfo.canvas.client import CanvasClient
-    from lfo.canvas.settings import CanvasSettings
+    from lfo.runtime.client import CanvasClient
+    from lfo.runtime.settings import CanvasSettings
 
     return CanvasClient(CanvasSettings.resolve(PROJECT_ROOT)).request(
         "GET", f"/api/canvases/{canvas_id}{suffix}"
@@ -148,8 +148,8 @@ def main(argv=None) -> int:
             if args.command == "preflight":
                 from urllib.parse import urlencode
 
-                from lfo.canvas.client import CanvasClient
-                from lfo.canvas.settings import CanvasSettings
+                from lfo.runtime.client import CanvasClient
+                from lfo.runtime.settings import CanvasSettings
 
                 value = CanvasClient(CanvasSettings.resolve(PROJECT_ROOT)).request(
                     "GET", "/api/readiness?" + urlencode({"canvas_id": args.canvas_id, "node_id": args.node_id})

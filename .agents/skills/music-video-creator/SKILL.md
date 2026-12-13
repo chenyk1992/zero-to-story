@@ -1,6 +1,6 @@
 ---
 name: music-video-creator
-description: 创作歌词、歌曲或器乐，支持多人轮唱；为MV结合歌曲与想法推荐或继承整体风格，从实际歌曲设计卡点表演、空间歌词和复古拼贴音乐视频。包含 music-video-subtitle-generator 与 cool-music-video 的项目适配方法；纯音频止于音频交付，普通配乐剧情片由故事主导，整支歌曲广告由advertising-creator统筹，本Skill只交音乐成果。
+description: 创作歌词、歌曲、器乐和多人轮唱。独立 MV 按实际歌曲设计卡点表演、空间歌词与复古拼贴。纯音频止于音频，配乐剧情片和歌曲广告由影视或广告入口统筹。
 ---
 
 # 音乐与 MV 创作

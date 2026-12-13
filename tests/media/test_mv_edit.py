@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from lfo.media._ffmpeg import probe, run_command
+from lfo.io.ffmpeg import probe, run_command
 from lfo.media.music_timeline import inspect_music
 
 

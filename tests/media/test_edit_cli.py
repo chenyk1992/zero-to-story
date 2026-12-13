@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from lfo.io.ffmpeg import MediaCommandError
 from lfo.media import edit_cli
-from lfo.media._ffmpeg import MediaCommandError
 from lfo.media.speech_edit import (
     EditSegment,
     SourceInterval,

@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from lfo.canvas.client import CanvasClient
 from lfo.canvas.graph import CanvasError
 from lfo.canvas.server import CanvasHTTPServer
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 
@@ -89,6 +89,7 @@ def test_claim_uses_fixed_media_and_cannot_be_claimed_twice(service):
     media.parent.mkdir(parents=True)
     media.write_bytes(b"original-media")
     graph = image_graph()
+    graph["nodes"][0]["data"]["mode"] = "edit"
     graph["nodes"].append(
         {
             "id": "reference",
@@ -165,6 +166,7 @@ def test_embedded_image_asset_is_used_without_a_fake_run(service):
     media.parent.mkdir(parents=True)
     media.write_bytes(b"embedded-anchor")
     graph = image_graph()
+    graph["nodes"][0]["data"]["mode"] = "edit"
     graph["nodes"].append(
         {
             "id": "upstream",

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
 
 
 def make_audio(path: Path, duration: float = 2) -> None:

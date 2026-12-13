@@ -9,8 +9,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from lfo.canvas.client import CanvasClient
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 DEFAULT_MAX_LINE_WIDTH = 10.5
 MIN_CUE_DURATION_MS = 600

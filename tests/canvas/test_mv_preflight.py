@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 import hashlib
+import wave
 from pathlib import Path
-
-import pytest
 
 from lfo.canvas.graph import resolve_snapshot
 from lfo.canvas.media import CanvasMedia
 from lfo.canvas.mv_preflight import inspect_mv_panel, mv_metadata_fingerprint
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 
 def _sha(path: Path) -> str:
@@ -27,10 +26,17 @@ def _media(tmp_path: Path) -> CanvasMedia:
     return CanvasMedia(CanvasSettings(project, tmp_path / "state", root))
 
 
+def _audio(path: Path, duration_ms: int) -> str:
+    with wave.open(str(path), "wb") as stream:
+        stream.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+        stream.writeframes(bytes(16 * duration_ms))
+    return _sha(path)
+
+
 def _fixture(tmp_path: Path, *, mode: str = "r2v", target_handle: str = "reference_image"):
     media = _media(tmp_path)
-    song_path = media.settings.media_root / "song.flac"
-    song_path.write_bytes(b"accepted song bytes")
+    song_path = media.settings.media_root / "song.wav"
+    _audio(song_path, 3000)
     image_path = media.settings.media_root / "lyrics.png"
     image_path.write_bytes(b"lyrics image bytes")
     sample_path = media.settings.media_root / "sample.mp4"
@@ -230,13 +236,78 @@ def test_song_window_uses_selected_song_duration_and_context_is_panel_scoped(tmp
     assert mv_metadata_fingerprint(canvas, "video", runs) != before
 
 
-def test_existing_selected_song_asset_is_supported_when_version_and_duration_are_bound(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_generated_song_duration_must_match_accepted_bytes(tmp_path: Path) -> None:
     canvas, runs, media, _ = _fixture(tmp_path)
-    song_path = media.settings.media_root / "existing-song.flac"
-    song_path.write_bytes(b"existing track")
-    song_sha = _sha(song_path)
+    production = canvas["graph"]["workspace"]["mv_production"]
+    production["song"]["duration_ms"] = 4000
+    runs[0]["outputs"][0]["metadata"]["duration_ms"] = 4000
+    production["panels"]["video"]["song_window_ms"]["end"] = 4000
+    assert "mv_song_duration_stale" in _codes(_inspect(canvas, runs, media))
+
+
+def test_visible_singing_requires_r2v_and_real_audio_not_related(tmp_path: Path) -> None:
+    canvas, runs, media, _ = _fixture(tmp_path, mode="i2v", target_handle="first_frame")
+    graph = canvas["graph"]
+    panel = graph["workspace"]["mv_production"]["panels"]["video"]
+    graph["edges"].append({"id": "song", "source": "music", "target": "video",
+                           "sourceHandle": "output", "targetHandle": "related"})
+    panel["visible_singing"] = False
+    assert _inspect(canvas, runs, media)["ready"]
+    panel["visible_singing"] = True
+    assert "mv_singing_mode_invalid" in _codes(_inspect(canvas, runs, media))
+    graph["nodes"][3]["data"]["mode"] = panel["mode"] = "r2v"
+    assert "mv_song_audio_required" in _codes(_inspect(canvas, runs, media, verify_files=False))
+
+
+def test_song_reference_checks_real_slot_version_and_window(tmp_path: Path) -> None:
+    canvas, runs, media, hashes = _fixture(tmp_path)
+    graph = canvas["graph"]
+    panel = graph["workspace"]["mv_production"]["panels"]["video"]
+    video = graph["nodes"][3]["data"]
+    video.update(duration=2.2, prompt="节奏参考 <Audio 1>")
+    for name, length in (("beat", 1000), ("clip", 2200)):
+        path = media.settings.media_root / f"{name}.wav"
+        asset = {"kind": "audio", "path": str(path), "sha256": _audio(path, length)}
+        graph["nodes"].append(_node(name, "asset", {"asset": asset}))
+        graph["edges"].append({"id": name, "source": name, "target": "video",
+                               "sourceHandle": "output", "targetHandle": "reference_audio"})
+    assert _inspect(canvas, runs, media)["ready"]
+    panel["visible_singing"] = True
+    assert not _inspect(canvas, runs, media)["ready"]
+    clip = graph["nodes"][-1]["data"]["asset"]
+    ref = panel["song_reference"] = {
+        "song_sha256": hashes["song"], "sha256": clip["sha256"],
+        "song_window_ms": {"start": 200, "end": 2400},
+    }
+    assert "mv_song_audio_tag_missing" in _codes(_inspect(canvas, runs, media))
+    video["prompt"] += "，跟唱 <Audio 2>"
+    result = _inspect(canvas, runs, media)
+    assert result["ready"]
+    video["prompt"] = "<Audio 1>，跟唱 <Audio   2>"
+    assert _inspect(canvas, runs, media)["ready"]
+    assert result["context"]["panel"]["song_reference"]["sha256"] == clip["sha256"]
+    snapshot = resolve_snapshot(canvas, "video", runs)
+    snapshot["inputs"]["reference_audios"].reverse()
+    assert not inspect_mv_panel(canvas, "video", snapshot, runs, media)["ready"]
+    for field, stale in (("song_sha256", "a" * 64), ("sha256", "b" * 64),
+                         ("song_window_ms", {"start": 300, "end": 2500})):
+        original = ref[field]
+        ref[field] = stale
+        assert not _inspect(canvas, runs, media, verify_files=False)["ready"]
+        ref[field] = original
+    video["duration"] = 2.3
+    assert "mv_song_window_duration_mismatch" in _codes(_inspect(canvas, runs, media))
+    video["duration"] = 2.2
+    changed = _audio(Path(clip["path"]), 2300)
+    assert not _inspect(canvas, runs, media)["ready"]
+    ref["sha256"] = clip["sha256"] = changed
+    assert "mv_song_audio_duration_stale" in _codes(_inspect(canvas, runs, media))
+
+
+def test_existing_selected_song_asset_is_supported_when_version_and_duration_are_bound(tmp_path: Path) -> None:
+    canvas, runs, media, _ = _fixture(tmp_path)
+    song_path = media.settings.media_root / "existing-song.wav"
+    song_sha = _audio(song_path, 3000)
     canvas["graph"]["nodes"][1] = _node(
         "existing-song",
         "asset",
@@ -261,10 +332,6 @@ def test_existing_selected_song_asset_is_supported_when_version_and_duration_are
             "evidence": "用户选择此文件作为MV主音轨",
         },
     }
-    monkeypatch.setattr(
-        "lfo.canvas.mv_preflight.probe",
-        lambda _path: {"has_audio": True, "width": None, "duration_ms": 3000},
-    )
 
     result = _inspect(canvas, runs, media)
 
@@ -278,13 +345,10 @@ def test_existing_selected_song_asset_is_supported_when_version_and_duration_are
     assert mv_metadata_fingerprint(canvas, "video", runs) != before
 
 
-def test_existing_song_requires_selection_evidence_bound_to_asset_sha(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_existing_song_requires_selection_evidence_bound_to_asset_sha(tmp_path: Path) -> None:
     canvas, runs, media, _ = _fixture(tmp_path)
-    song_path = media.settings.media_root / "existing-song.flac"
-    song_path.write_bytes(b"existing track")
-    song_sha = _sha(song_path)
+    song_path = media.settings.media_root / "existing-song.wav"
+    song_sha = _audio(song_path, 3000)
     canvas["graph"]["nodes"][1] = _node(
         "existing-song", "asset", {"asset": {
             "path": str(song_path), "kind": "audio", "sha256": song_sha,
@@ -299,10 +363,6 @@ def test_existing_song_requires_selection_evidence_bound_to_asset_sha(
             "source": "user-selected local track", "evidence": "User chose the track",
         },
     }
-    monkeypatch.setattr(
-        "lfo.canvas.mv_preflight.probe",
-        lambda _path: {"has_audio": True, "width": None, "duration_ms": 3000},
-    )
     result = _inspect(canvas, runs, media)
     assert "mv_song_selection_evidence_stale" in _codes(result)
 
@@ -417,6 +477,22 @@ def test_representative_evidence_is_bound_to_local_song_script_and_inputs(tmp_pa
 
     result = _inspect(canvas, runs, media)
     assert result["ready"] is True
+
+    sample_run["snapshot"]["production_context"] = {
+        "song": {"sha256": hashes["song"]},
+        "panel": {"song_window_ms": {"start": 100, "end": 2600}},
+    }
+    assert "mv_representative_window_stale" in _codes(_inspect(canvas, runs, media))
+    panel["representative_evidence"]["scope"]["sample_window_ms"] = {"start": 100, "end": 2600}
+    assert _inspect(canvas, runs, media)["ready"]
+    panel["representative_evidence"]["scope"]["sample_window_ms"] = {"start": 500, "end": 1500}
+    assert _inspect(canvas, runs, media)["ready"]
+    panel["representative_evidence"]["scope"]["sample_window_ms"] = {"start": 500, "end": 2700}
+    assert "mv_representative_window_stale" in _codes(_inspect(canvas, runs, media))
+    panel["representative_evidence"]["scope"]["sample_window_ms"] = {"start": 100, "end": 2600}
+    sample_run["snapshot"]["production_context"]["song"]["sha256"] = "0" * 64
+    assert "mv_representative_song_stale" in _codes(_inspect(canvas, runs, media, verify_files=False))
+    sample_run["snapshot"]["production_context"]["song"]["sha256"] = hashes["song"]
 
     panel["representative_evidence"]["script_excerpt_sha256"] = None
     missing_script = _inspect(canvas, runs, media)

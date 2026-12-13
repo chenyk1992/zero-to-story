@@ -152,6 +152,7 @@
       "label": "声音描述 / 表演指令",
       "type": "text",
       "group": "specs",
+      "required_in_modes": ["design"],
       "modes": ["tts", "design"]
     },
     {
@@ -159,6 +160,7 @@
       "label": "参考音频实际转写",
       "type": "text",
       "group": "specs",
+      "required_unless_true": "x_vector_only",
       "modes": ["clone"]
     },
     {
@@ -190,6 +192,7 @@
       "type": "boolean",
       "group": "specs",
       "modes": ["clone"],
+      "must_be_true": true,
       "required": true
     },
     {

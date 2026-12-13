@@ -1,6 +1,55 @@
 import { describe, expect, it } from 'vitest';
-import { autoCapabilityForNode, capabilityLabel, hasExecutableSelection, isCapabilitySelectable } from './capabilities';
+import { autoCapabilityForNode, capabilityLabel, connectionIssue, hasExecutableSelection, isCapabilitySelectable } from './capabilities';
 import type { Capability } from './types';
+import tts from '../../../.agents/skills/comfy-tts-executor/capability.json';
+import cases from '../../../tests/fixtures/capability_cases.json';
+
+const declarations = import.meta.glob<Capability>([
+  '../../../.agents/skills/*/capability.json',
+  '../../../.agents/skills/*/references/capabilities/*.json',
+], { eager: true, import: 'default' });
+
+describe('production contract parity', () => {
+  it.each(cases)('$name', ({ provider, mode, parameters, inputs, valid }) => {
+    const declaration = Object.values(declarations).find((item) => item.id === provider)!;
+    const capability = { ...declaration, installed: true, available: declaration.execution === 'script' };
+    const handles = new Set(Object.entries(inputs)
+      .filter(([, input]) => Array.isArray(input) ? input.length > 0 : input != null)
+      .map(([key]) => key.replace(/s$/, '')));
+    const selected = hasExecutableSelection(provider, capability.models[0].id, mode,
+      capability.node_types[0], [capability], parameters, 'snapshot');
+    expect(selected && !connectionIssue(capability, mode, parameters, handles, {})).toBe(valid);
+  });
+});
+
+const voice = { ...tts, available: true } as Capability;
+const ready = (mode: string, parameters: Record<string, string | boolean | number>) =>
+  hasExecutableSelection(voice.id, voice.models[0].id, mode, 'audio', [voice], { language: 'Chinese', tempo: 1, ...parameters });
+
+describe('Qwen3-TTS selection', () => {
+  it.each([NaN, Infinity, -Infinity])('rejects non-finite optional numbers (%s)', (temperature) => {
+    expect(ready('tts', { speaker: 'Eric', temperature })).toBe(false);
+  });
+
+  it('requires a description only for voice design and rejects obsolete selections', () => {
+    expect(ready('design', {})).toBe(false);
+    expect(ready('design', { instruct: '   ' })).toBe(false);
+    expect(ready('design', { instruct: '女声', seed: 0 })).toBe(true);
+    expect(ready('tts', { speaker: 'Eric' })).toBe(true);
+    expect(ready('removed', {})).toBe(false);
+    expect(ready('design', { instruct: '女声', speaker: 'Eric' })).toBe(false);
+  });
+
+  it('requires verified references even with the transcript exemption', () => {
+    const params = { reference_source: '录音', authorization: '许可', reference_verified: true };
+    expect(ready('clone', params)).toBe(false);
+    expect(ready('clone', { ...params, x_vector_only: 'true' })).toBe(false);
+    expect(ready('clone', { ...params, ref_text: '原文' })).toBe(true);
+    expect(ready('clone', { ...params, x_vector_only: true })).toBe(true);
+    expect(ready('clone', { ...params, x_vector_only: true, reference_verified: false })).toBe(false);
+    expect(ready('clone', { ...params, ref_text: '原文', authorization: '  ' })).toBe(false);
+  });
+});
 
 function makeCapability(overrides: Partial<Capability> = {}): Capability {
   return {

@@ -7,8 +7,8 @@ from urllib.parse import urlencode
 
 from pydantic import StrictBool
 
-from lfo.canvas.client import CanvasClient
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 
 def create_mcp(settings: CanvasSettings):
@@ -92,7 +92,7 @@ def create_mcp(settings: CanvasSettings):
 
     @mcp.tool()
     def canvas_import_media(path: str) -> dict[str, Any]:
-        """将用户选择的本地图片/音视频复制到项目媒体位置，返回可连线引用。"""
+        """导入用户选择的图片、音频或视频并返回连线引用。工作区内文件原位复用，外部文件复制到上传目录。"""
         return client.request("POST", "/api/assets/import", {"path": path})
 
     @mcp.tool()

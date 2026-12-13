@@ -5,6 +5,8 @@ import importlib
 import json
 import os
 import shutil
+import subprocess
+import sys
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -13,8 +15,9 @@ import pytest
 from lfo.canvas.capabilities import CapabilityCatalog
 from lfo.canvas.graph import GraphValidationError, resolve_snapshot, validate_graph
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
 from lfo.comfy import transport
+from lfo.contracts.input_contract import validate_input_contract
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 
@@ -100,7 +103,7 @@ def test_audio_snapshot_and_video_reference_preserve_current_delivery():
 
 @pytest.fixture
 def tts():
-    return importlib.import_module("lfo.comfy.qwen_tts")
+    return importlib.import_module("lfo.comfy.models.qwen_tts")
 
 
 def test_workflow_uses_exact_text_and_keeps_tempo_out_of_generation(tts):
@@ -262,7 +265,7 @@ def test_unknown_tts_is_submitted_once_and_keeps_task_id(tts, tmp_path, monkeypa
     ],
 )
 def test_audio_probe_rejects_non_audio_or_invalid_metadata(tmp_path, monkeypatch, metadata):
-    from lfo.media import _ffmpeg
+    from lfo.io import ffmpeg
 
     value = {
         "duration_ms": 2000,
@@ -273,17 +276,17 @@ def test_audio_probe_rejects_non_audio_or_invalid_metadata(tmp_path, monkeypatch
         "channels": 1,
         **metadata,
     }
-    monkeypatch.setattr(_ffmpeg, "probe", lambda *a: value)
-    monkeypatch.setattr(_ffmpeg, "run_command", lambda *a: pytest.fail("invalid header must stop"))
-    with pytest.raises(_ffmpeg.MediaCommandError):
-        _ffmpeg.probe_audio(tmp_path / "audio.flac")
+    monkeypatch.setattr(ffmpeg, "probe", lambda *a: value)
+    monkeypatch.setattr(ffmpeg, "run_command", lambda *a: pytest.fail("invalid header must stop"))
+    with pytest.raises(ffmpeg.MediaCommandError):
+        ffmpeg.probe_audio(tmp_path / "audio.flac")
 
 
 def test_audio_probe_does_not_trust_header_when_decode_fails(tmp_path, monkeypatch):
-    from lfo.media import _ffmpeg
+    from lfo.io import ffmpeg
 
     monkeypatch.setattr(
-        _ffmpeg,
+        ffmpeg,
         "probe",
         lambda *a: {
             "duration_ms": 2000,
@@ -297,11 +300,11 @@ def test_audio_probe_does_not_trust_header_when_decode_fails(tmp_path, monkeypat
 
     def corrupt(command):
         assert "-xerror" in command
-        raise _ffmpeg.MediaCommandError("corrupt audio")
+        raise ffmpeg.MediaCommandError("corrupt audio")
 
-    monkeypatch.setattr(_ffmpeg, "run_command", corrupt)
-    with pytest.raises(_ffmpeg.MediaCommandError, match="corrupt"):
-        _ffmpeg.probe_audio(tmp_path / "audio.flac")
+    monkeypatch.setattr(ffmpeg, "run_command", corrupt)
+    with pytest.raises(ffmpeg.MediaCommandError, match="corrupt"):
+        ffmpeg.probe_audio(tmp_path / "audio.flac")
 
 
 def test_completed_generation_with_failed_audio_validation_is_terminal(tts, tmp_path, monkeypatch):
@@ -416,7 +419,7 @@ def test_tokenizer_is_checked_by_mcp_filename_only(tts, monkeypatch):
 
 
 def test_service_rejects_corrupt_audio_even_when_adapter_claims_success(tmp_path, monkeypatch):
-    import lfo.canvas.service as service_module
+    import lfo.canvas.service.outputs as service_module
 
     service = CanvasService(
         CanvasSettings(PROJECT, tmp_path / "state", tmp_path / "media"), start_worker=False
@@ -546,7 +549,7 @@ def test_real_audio_tempo_delivery(tts, tmp_path):
 
 
 def test_canvas_worker_collects_verified_audio_and_resolves_delivery(tts, tmp_path, monkeypatch):
-    import lfo.canvas.service as service_module
+    import lfo.canvas.service.outputs as service_module
 
     skill = tmp_path / "fake-adapter"
     skill.mkdir()
@@ -611,3 +614,77 @@ def test_canvas_worker_collects_verified_audio_and_resolves_delivery(tts, tmp_pa
         assert resolved["inputs"]["reference_audios"] == [delivery]
     finally:
         service.close()
+
+
+@pytest.mark.parametrize(
+    ("patch", "valid"),
+    [
+        ({}, True),
+        ({"ref_text": "  "}, False),
+        ({"ref_text": "", "x_vector_only": True}, True),
+        ({"ref_text": "", "x_vector_only": 1}, False),
+        ({"reference_verified": False}, False),
+        ({"reference_verified": 1}, False),
+        ({"reference_verified": False, "x_vector_only": True}, False),
+        ({"authorization": "  ", "x_vector_only": True}, False),
+        ({"reference_source": 42}, False),
+    ],
+)
+def test_clone_evidence_at_both_boundaries(tts, patch, valid):
+    spec = json.loads((tts.SKILL_ROOT / "capability.json").read_bytes())
+    value = snapshot()
+    value["mode"] = "clone"
+    value["parameters"] = {
+        "language": "Chinese", "tempo": 1, "reference_source": "合成角色",
+        "authorization": "仅供测试", "reference_verified": True, "ref_text": "参考句。",
+        **patch,
+    }
+    value["inputs"]["reference_audios"] = [{"kind": "audio", "path": "reference.flac"}]
+    if valid:
+        validate_input_contract(value, spec)
+        workflow, _ = tts.prepare_workflow(value, reference_token="reference.flac")
+        assert workflow["1"]["inputs"]["target_text"] == value["prompt"]
+        return
+    with pytest.raises(ValueError):
+        validate_input_contract(value, spec)
+    with pytest.raises(ValueError):
+        tts.prepare_workflow(value, reference_token="reference.flac")
+
+
+@pytest.mark.parametrize("description", [None, "", "  ", 5, False])
+def test_design_requires_text_before_queueing(tts, description):
+    spec = json.loads((tts.SKILL_ROOT / "capability.json").read_bytes())
+    value = snapshot()
+    value["mode"] = "design"
+    value["parameters"] = {"language": "Chinese", "tempo": 1, "instruct": description}
+    with pytest.raises(ValueError, match="声音描述"):
+        validate_input_contract(value, spec)
+
+
+def test_offline_tts_mode_switch(tmp_path, tts):
+    line = "你听，雨停了。别急！"
+    command = [
+        sys.executable, str(PROJECT / "scripts/tools/build_tts_snapshot.py"),
+        "--request-id", "trial", "--prompt", line, "--seed", "0",
+    ]
+    for mode, tempo, extra in [
+        ("tts", "1", ["--speaker", "Eric", "--instruct", "轻声报喜"]),
+        ("design", "1.25", ["--instruct", "成年女性，中低音区，克制清晰"]),
+    ]:
+        result = subprocess.run(
+            [*command, "--mode", mode, "--tempo", tempo, *extra],
+            cwd=tmp_path, capture_output=True, check=True,
+        )
+        value = json.loads(result.stdout)
+        workflow, normalized = tts.prepare_workflow(value)
+        voice = workflow["1"]["inputs"]
+        assert voice["text"] == line and voice["instruct"] == extra[-1]
+        assert voice["seed"] == 0 and normalized["tempo"] == float(tempo)
+        assert voice.get("speaker") == ("Eric" if mode == "tts" else None)
+        assert "tempo" not in voice and value["inputs"] == {}
+    for extra in ([], ["--speaker", "Eric", "--instruct", "成年女性"]):
+        failed = subprocess.run(
+            [*command, "--mode", "design", *extra], cwd=tmp_path, capture_output=True, check=False
+        )
+        assert failed.returncode == 2 and not failed.stdout
+    assert not list(tmp_path.iterdir())

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import threading
 from pathlib import Path
@@ -9,7 +10,7 @@ import pytest
 
 from lfo.canvas.server import CanvasHTTPServer
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 
 def test_review_handoff_mcp_requires_strict_true_before_http(tmp_path, monkeypatch):
@@ -90,6 +91,9 @@ def test_stdio_mcp_reads_and_edits_the_same_http_canvas(tmp_path):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 listing = await session.list_tools()
+                guide = project / ".agents/skills/canvas-workspace/references/operations.md"
+                references = set(re.findall(r"`(canvas_\w+)`", guide.read_text(encoding="utf-8")))
+                assert references <= {tool.name for tool in listing.tools}
                 assert {"canvas_read", "canvas_edit", "canvas_claim", "canvas_complete", "canvas_production_summary", "canvas_next"}.issubset(
                     {tool.name for tool in listing.tools}
                 )

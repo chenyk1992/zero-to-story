@@ -10,9 +10,9 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from lfo.canvas.client import CanvasClient
-from lfo.canvas.settings import CanvasSettings
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 
 def _digest(path: Path) -> str:

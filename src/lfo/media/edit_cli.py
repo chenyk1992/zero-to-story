@@ -7,7 +7,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from lfo.media._ffmpeg import MediaCommandError
+from lfo.io.ffmpeg import MediaCommandError
 from lfo.media.speech_edit import (
     ConfirmedSilentInterval,
     ProtectedSpeechInterval,

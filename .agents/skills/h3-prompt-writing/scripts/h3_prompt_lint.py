@@ -69,6 +69,7 @@ _REFERENCE_DEFINITION_PATTERN = re.compile(
     r"(?m)^\s*<(Subject|Picture|Video|Audio)\s+([1-9]\d*)>\s+is\b"
 )
 _SPEAKER_PATTERN = re.compile(r"\((?P<numbers>S[0-9]+(?:\s*,\s*S[0-9]+)*)\)")
+_SUBJECT_VOICE = re.compile(r"<Subject ([1-9]\d*)>\s*\((S[1-9]\d*)\)")
 _LEGACY_FIELD_PATTERN = re.compile(
     r"(?mi)^\s*(?:visual style|visual_style|scene setting|scene_setting|"
     r"camera(?: and composition)?|camera_and_composition|action(?: and timing)?|"
@@ -147,7 +148,10 @@ def lint_snapshot(
         _check_slot_capability_limits(mode, input_mapping, findings)
     elif mode == "r2v":
         unverified.append("未验证: 非本地 Comfy 提供方的参考容量, 须按其当前 capability 核对。")
-    _check_references(mode, fields, input_mapping, snapshot.get("parameters"), masked_prompt, findings, unverified)
+    _check_references(
+        mode, fields, input_mapping, snapshot.get("parameters"), masked_prompt, findings, unverified,
+        check_coverage=snapshot.get("provider") == "comfy",
+    )
     retention_labels = _standalone_reference_labels(fields.get("subject_definitions"))
     _check_retention(fields.get("retention_analysis"), retention_labels, findings)
     _check_dialogue_in_sound_fields(fields, findings)
@@ -290,7 +294,8 @@ def _parse_fields(
         value_lines = [line_match.group("rest").lstrip()]
         value_lines.extend(raw_lines[line_index + 1 : next_line])
         value = "\n".join(value_lines).strip()
-        fields[name] = _Field(name, value, line_index + 1, line_index + 1)
+        value_line = line_index + 1 + next((i for i, line in enumerate(value_lines) if line.strip()), 0)
+        fields[name] = _Field(name, value, line_index + 1, value_line)
         if not value:
             findings.append(Finding("H3-FIELDS", "error", f"字段 {name} 不能为空。", line_index + 1))
     return fields, findings
@@ -408,6 +413,8 @@ def _check_references(
     masked_prompt: str,
     findings: list[Finding],
     unverified: list[str],
+    *,
+    check_coverage: bool,
 ) -> None:
     slot_counts = _slot_counts(mode, inputs)
     frame_zero_guide = isinstance(parameters, Mapping) and bool(parameters.get("frame_zero_video_guide"))
@@ -427,6 +434,7 @@ def _check_references(
                 )
             defined_subjects.add(number)
 
+    used: set[tuple[str, int]] = set()
     for match in _REFERENCE_PATTERN.finditer(masked_prompt):
         category, raw_number = match.groups()
         number = int(raw_number)
@@ -440,10 +448,20 @@ def _check_references(
             continue
         if frame_zero_guide and category in {"Video", "Audio"}:
             continue
+        used.add((category, number))
         if number > slot_counts[category]:
             findings.append(
                 Finding("H3-REF", "error", f"<{category} {number}> 没有对应的实际输入槽位。", line)
             )
+
+    if not check_coverage or mode != "r2v" or not subject_definitions:
+        return
+    for category, count in slot_counts.items():
+        if frame_zero_guide and category in {"Video", "Audio"}:
+            continue
+        for number in range(1, min(count, MAX_REFERENCE_SLOTS[category]) + 1):
+            if (category, number) not in used:
+                findings.append(Finding("H3-REF", "warning", f"实际输入 <{category} {number}> 未在提示词中引用。"))
 
 
 # Local Comfy H3 capability ceilings (comfy-video-executor capability.json / REFERENCE_LIMITS).
@@ -473,7 +491,7 @@ def _check_slot_capability_limits(
                 Finding(
                     "H3-REF",
                     "error",
-                    f"{key} 最多 {maximum} 个实际输入，当前 {len(value)} 个。",
+                    f"{key} 最多 {maximum} 个实际输入。当前 {len(value)} 个。",
                 )
             )
 
@@ -698,13 +716,14 @@ def _check_plan(
             return
         plan_shots.append(matched_shots[0])
 
+    characters = _check_bindings(snapshot, matched_plans[0], plan_shots, fields, mode, findings, unverified)
     description = fields.get("detailed_description") or fields.get("integrated_multimodal_description")
     if shot_count > 1:
         unverified.append("未验证: 蓝图 v2 没有结构化镜头切点, 未比较导演计划的准确秒数。")
-    if description and (_DIALOGUE_PATTERN.search(description.value) or _SPEAKER_PATTERN.search(description.value)):
-        unverified.append("未验证: 蓝图未提供角色与 (Sx) 的结构化绑定, 未确认说话人身份。")
     if description is not None:
-        _check_plan_dialogue(description, shot_ids, plan_shots, blueprint, findings, unverified, post_dialogue_ids)
+        _check_plan_dialogue(
+            description, shot_ids, plan_shots, blueprint, findings, unverified, post_dialogue_ids, characters
+        )
 
 
 def _mapping_items(value: Any) -> list[Mapping[str, Any]]:
@@ -763,14 +782,18 @@ def _check_plan_dialogue(
     findings: list[Finding],
     unverified: list[str],
     post_dialogue_ids: Sequence[str],
+    characters: Mapping[str, Mapping[str, Any]],
 ) -> None:
+    masked_description, _ = _mask_dialogue_content(description.value)
+    if not characters and _SPEAKER_PATTERN.search(masked_description):
+        unverified.append("未验证: 蓝图未提供角色与 (Sx) 的结构化绑定, 未确认说话人身份。")
     panel_dialogue_ids = {
         item for shot in plan_shots
         for item in _strict_string_items(shot.get("dialogue_ids"), "shot.dialogue_ids", findings)
     }
     post_ids = set(post_dialogue_ids)
     if not post_ids.issubset(panel_dialogue_ids):
-        findings.append(Finding("PLAN-DIALOGUE", "error", "后期对白 ID 必须属于当前 Panel，不能排除未知或其他 Panel 的台词。"))
+        findings.append(Finding("PLAN-DIALOGUE", "error", "后期对白 ID 必须属于当前 Panel。不能排除未知或其他 Panel 的台词。"))
         return
     if post_ids:
         unverified.append("未验证: 后期对白责任由调用方按当前创作源提供; 未核实实际音轨、窗口或后期完成情况。")
@@ -782,14 +805,14 @@ def _check_plan_dialogue(
         for item in _strict_mapping_items(blueprint.get("dialogue"), "dialogue", findings)
         if isinstance(item.get("id"), str)
     }
-    expected_by_shot: list[list[str]] = []
+    expected_by_shot: list[list[Mapping[str, Any]]] = []
     for shot_id, plan_shot in zip(shot_ids, plan_shots, strict=True):
         dialogue_ids = _strict_string_items(
             plan_shot.get("dialogue_ids"),
             f"shot {shot_id}.dialogue_ids",
             findings,
         )
-        expected: list[str] = []
+        expected: list[Mapping[str, Any]] = []
         for dialogue_id in dialogue_ids:
             entry = dialogue_entries.get(dialogue_id)
             if not isinstance(entry, Mapping) or entry.get("shot_id") != shot_id:
@@ -800,12 +823,19 @@ def _check_plan_dialogue(
                 findings.append(Finding("PLAN-DIALOGUE", "error", "蓝图锁定对白必须是文本。", description.line))
                 return
             if dialogue_id not in post_ids:
-                expected.append(text)
+                expected.append(entry)
         expected_by_shot.append(expected)
 
-    actual_by_shot: list[list[str]] = [[] for _ in shot_ids]
-    masked_description, _ = _mask_dialogue_content(description.value)
+    actual_by_shot: list[list[tuple[str, str, int]]] = [[] for _ in shot_ids]
     shot_matches = list(_SHOT_PATTERN.finditer(masked_description))
+    shot_starts = {int(match.group("number")): match.end() for match in shot_matches}
+    shot_voices = {
+        int(match.group("number")): _SPEAKER_PATTERN.search(
+            masked_description, match.end(), shot_matches[i + 1].start() if i + 1 < len(shot_matches) else len(masked_description)
+        )
+        for i, match in enumerate(shot_matches)
+    }
+    previous_end = 0
     for dialogue in _DIALOGUE_PATTERN.finditer(description.value):
         shot_number = _current_shot_number(shot_matches, dialogue.start())
         if shot_number is None or shot_number > len(actual_by_shot):
@@ -815,10 +845,14 @@ def _check_plan_dialogue(
         language = re.match(r"^\[[^\]\r\n]+\](?P<text>.*)$", content, re.DOTALL)
         if language is None:
             continue
-        actual_by_shot[shot_number - 1].append(language.group("text").removeprefix(" "))
+        start = max(previous_end, shot_starts[shot_number])
+        prefix = masked_description[start:dialogue.start()]
+        line = description.value_line + masked_description.count("\n", 0, dialogue.start())
+        actual_by_shot[shot_number - 1].append((language.group("text").removeprefix(" "), prefix, line))
+        previous_end = dialogue.end()
 
     for index, (expected, actual) in enumerate(zip(expected_by_shot, actual_by_shot, strict=True), start=1):
-        if expected != actual:
+        if [entry["text"] for entry in expected] != [text for text, _, _ in actual]:
             findings.append(
                 Finding(
                     "PLAN-DIALOGUE",
@@ -827,6 +861,12 @@ def _check_plan_dialogue(
                     description.line,
                 )
             )
+            continue
+        for entry, (_, prefix, line) in zip(expected, actual, strict=True):
+            if shot_voices.get(index) and not _SPEAKER_PATTERN.search(prefix):
+                unverified.append(f"未验证: 对白 {entry['id']} 无独立说话人编号。未沿用同镜其他编号。")
+                continue
+            _check_utterance(entry, prefix, line, characters, findings, unverified)
 
 
 def _current_shot_number(matches: Sequence[re.Match[str]], position: int) -> int | None:
@@ -840,3 +880,188 @@ def _current_shot_number(matches: Sequence[re.Match[str]], position: int) -> int
 
 def _line_number(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
+
+
+def _check_utterance(
+    entry: Mapping[str, Any], prefix: str, line: int, characters: Mapping[str, Mapping[str, Any]],
+    findings: list[Finding], unverified: list[str],
+) -> None:
+    name = entry.get("speaker")
+    binding = characters.get(name) if isinstance(name, str) else None
+    label = f"对白 {entry['id']}"
+    if not binding or not binding.get("speaker"):
+        unverified.append(f"未验证: {label} 没有说话人编号绑定。")
+        return
+    expected = binding["speaker"]
+    voices = set(_SPEAKER_PATTERN.findall(prefix))
+    if len(voices) > 1 or any("," in voice for voice in voices):
+        unverified.append(f"未验证: {label} 前有多个说话人编号。")
+    elif voices != {expected}:
+        actual = next(iter(voices), "缺失")
+        findings.append(Finding("PLAN-SPEAKER", "error", f"{label} 应由 {name} ({expected}) 发声。实际编号为 {actual}。", line))
+    elif binding.get("subject") and not _SUBJECT_VOICE.search(prefix):
+        unverified.append(f"未验证: {label} 缺少明确的 Subject 与说话人编号配对。")
+
+
+def _character_bindings(value: Any, findings: list[Finding]) -> dict[str, Mapping[str, Any]]:
+    result: dict[str, Mapping[str, Any]] = {}
+    if not isinstance(value, Mapping):
+        findings.append(Finding("PLAN-MATCH", "error", "h3_bindings.characters 必须是按人物 ID 索引的对象。"))
+        return result
+    for name, binding in value.items():
+        if not isinstance(name, str) or not name.strip() or not isinstance(binding, Mapping):
+            findings.append(Finding("PLAN-MATCH", "error", "人物绑定必须有非空 ID 和对象值。"))
+            continue
+        subject = binding.get("subject")
+        speaker = binding.get("speaker")
+        if subject is not None and (type(subject) is not int or subject < 1):
+            findings.append(Finding("PLAN-MATCH", "error", f"人物 {name} 的 subject 必须是正整数。"))
+            continue
+        if speaker is not None and (not isinstance(speaker, str) or not re.fullmatch(r"S[1-9]\d*", speaker)):
+            findings.append(Finding("PLAN-MATCH", "error", f"人物 {name} 的 speaker 必须使用 S1 等编号。"))
+            continue
+        for key in ("subject", "speaker"):
+            if binding.get(key) and any(other.get(key) == binding[key] for other in result.values()):
+                findings.append(Finding("PLAN-MATCH", "error", f"人物 {name} 与其他人物重复绑定 {key} {binding[key]}。"))
+        result[name] = binding
+    return result
+
+
+def _bound_slot(
+    key: Any, paths: Mapping[str, Any], assets: Any, code: str, findings: list[Finding], unverified: list[str],
+) -> int | None:
+    if not isinstance(key, str) or not key.strip():
+        findings.append(Finding("PLAN-MATCH", "error", f"{code} 绑定必须引用非空素材键。"))
+        return None
+    if isinstance(assets, (list, tuple)) and not assets:
+        issue = Finding(code, "error", f"蓝图要求素材 {key}。对应的实际输入列表为空。")
+        if issue not in findings:
+            findings.append(issue)
+        return None
+    path = paths.get(key)
+    if not isinstance(path, str) or not path.strip():
+        unverified.append(f"未验证: {code} 缺少素材 {key} 的快照路径。")
+        return None
+    if not isinstance(assets, (list, tuple)) or any(
+        not isinstance(asset, Mapping) or not asset.get("path") for asset in assets
+    ):
+        unverified.append(f"未验证: {code} 缺少可比对的实际输入路径。")
+        return None
+    slots = [i for i, asset in enumerate(assets, 1) if asset["path"] == path]
+    if not slots:
+        findings.append(Finding(code, "error", f"实际输入中缺少绑定素材 {key} 的对应路径。"))
+        return None
+    if len(slots) > 1:
+        unverified.append(f"未验证: {code} 素材 {key} 在实际输入中对应多个槽位。")
+        return None
+    return slots[0]
+
+
+def _check_guide(
+    plan: Mapping[str, Any], shots: Sequence[Mapping[str, Any]], paths: Mapping[str, Any], inputs: Mapping[str, Any],
+    findings: list[Finding], unverified: list[str],
+) -> None:
+    guide = plan.get("first_frame_guide_source")
+    frame = inputs.get("first_frame")
+    if guide is None:
+        if frame and "first_frame_guide_source" in plan:
+            findings.append(Finding("PLAN-FRAME", "error", "蓝图明确无首帧引导。快照含 first_frame。"))
+        elif frame:
+            unverified.append("未验证: 蓝图未记录独立首帧来源。")
+        return
+    if not frame:
+        findings.append(Finding("PLAN-FRAME", "error", f"缺少蓝图要求的独立首帧 first_frame ({guide})。"))
+        return
+    if not _bound_slot(guide, paths, [frame], "PLAN-FRAME", findings, unverified):
+        return
+    refs = {key for shot in shots for key in _string_items(shot.get("reference_keys"))}
+    planned = any(paths.get(key) == paths[guide] for key in refs)
+    actual = any(item.get("path") == paths[guide] for item in _mapping_items(inputs.get("reference_images")))
+    if planned == actual:
+        return
+    if not planned and (
+        any(not isinstance(shot.get("reference_keys"), list) for shot in shots) or any(not paths.get(key) for key in refs)
+    ):
+        unverified.append("未验证: 普通参考记录不全。无法确认首帧是否兼作图片参考。")
+        return
+    findings.append(Finding("PLAN-FRAME", "error", f"首帧 {guide} 在普通图片槽中的用途与 reference_keys 不一致。"))
+
+
+def _definition_sources(field: _Field | None) -> tuple[dict[int, set[int]], dict[str, set[int]]]:
+    text = _mask_dialogue_content(field.value)[0] if field else ""
+    pictures: dict[int, set[int]] = {}
+    audio_by_voice: dict[str, set[int]] = {}
+    matches = list(_REFERENCE_DEFINITION_PATTERN.finditer(text))
+    for index, match in enumerate(matches):
+        category, number = match.groups()
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        body = text[match.end():end]
+        references = _REFERENCE_PATTERN.findall(body)
+        if category == "Subject":
+            pictures[int(number)] = {int(n) for kind, n in references if kind == "Picture"}
+        if category == "Audio" and not any(kind == "Audio" for kind, _ in references):
+            for voice in _SPEAKER_PATTERN.findall(body):
+                if "," not in voice:
+                    audio_by_voice.setdefault(voice, set()).add(int(number))
+    return pictures, audio_by_voice
+
+
+def _check_bindings(
+    snapshot: Mapping[str, Any], plan: Mapping[str, Any], shots: Sequence[Mapping[str, Any]],
+    fields: Mapping[str, _Field], mode: str, findings: list[Finding], unverified: list[str],
+) -> dict[str, Mapping[str, Any]]:
+    bindings = plan.get("h3_bindings", {})
+    if not isinstance(bindings, Mapping) or not isinstance(bindings.get("paths", {}), Mapping):
+        findings.append(Finding("PLAN-MATCH", "error", "h3_bindings 与 paths 必须是对象。"))
+        return {}
+    characters = _character_bindings(bindings.get("characters", {}), findings)
+    if mode != "r2v":
+        return characters
+    inputs = snapshot.get("inputs")
+    if not isinstance(inputs, Mapping):
+        unverified.append("未验证: 缺少快照输入。")
+        return characters
+    paths = bindings.get("paths", {})
+    _check_guide(plan, shots, paths, inputs, findings, unverified)
+    parameters = snapshot.get("parameters")
+    video_guide = isinstance(parameters, Mapping) and bool(parameters.get("frame_zero_video_guide"))
+    if inputs.get("reference_images") and not any(c.get("picture") for c in characters.values()):
+        unverified.append("未验证: 蓝图未指定人物图片绑定。")
+    if inputs.get("reference_audios") and not any(c.get("audio") for c in characters.values()):
+        unverified.append("未验证: 蓝图未指定人物音频归属。")
+    if not characters:
+        return characters
+
+    pictures, audio_by_voice = _definition_sources(fields.get("subject_definitions"))
+    bound_audio: set[int] = set()
+    masked = _mask_dialogue_content(snapshot["prompt"])[0]
+    used = {(kind, int(n)) for kind, n in _REFERENCE_PATTERN.findall(masked)}
+    pairs = sorted(set(_SUBJECT_VOICE.findall(masked)))
+    for name, binding in characters.items():
+        subject, voice = binding.get("subject"), binding.get("speaker")
+        if subject and subject not in pictures:
+            findings.append(Finding("PLAN-PICTURE", "error", f"人物 {name} 缺少 <Subject {subject}> 定义。"))
+        if subject and voice:
+            for actual_subject, actual_voice in pairs:
+                if (int(actual_subject) == subject) != (actual_voice == voice):
+                    message = f"人物 {name} 应为 <Subject {subject}> ({voice})。实际为 <Subject {actual_subject}> ({actual_voice})。"
+                    findings.append(Finding("PLAN-SPEAKER", "error", message))
+        for key, kind, slots, actual, label in (
+            ("picture", "Picture", "reference_images", pictures.get(subject, set()), "图片"),
+            ("audio", "Audio", "reference_audios", audio_by_voice.get(voice, set()), "音频"),
+        ):
+            if binding.get(key) is None or (key == "audio" and video_guide):
+                continue
+            code = f"PLAN-{kind.upper()}"
+            expected = _bound_slot(binding[key], paths, inputs.get(slots), code, findings, unverified)
+            if expected is None:
+                continue
+            if key == "audio":
+                if expected in bound_audio:
+                    unverified.append(f"未验证: 多人共用 <Audio {expected}>。混音中的实际声源和演唱窗口须听审。")
+                bound_audio.add(expected)
+            if (kind, expected) not in used or (len(actual) == 1 and expected not in actual):
+                findings.append(Finding(code, "error", f"人物 {name} 的{label}绑定应引用 <{kind} {expected}>。"))
+            elif len(actual) != 1:
+                unverified.append(f"未验证: 人物 {name} 的{label}归属无法从定义中唯一确定。")
+    return characters

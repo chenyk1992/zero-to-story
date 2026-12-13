@@ -131,6 +131,12 @@
     "r2v": {
       "allowed": ["first_frame", "reference_images", "reference_videos", "reference_audios"],
       "max_counts": {"reference_images": 9, "reference_videos": 3, "reference_audios": 3},
+      "when_enabled": {
+        "frame_zero_video_guide": {
+          "needs": ["reference_videos"],
+          "excludes": ["first_frame"]
+        }
+      },
       "any_of": ["reference_images", "reference_videos", "reference_audios"]
     }
   }

@@ -1,6 +1,6 @@
 ---
 name: creator-pov
-description: 根据内容简述或参考素材，为 vlog、口播、街访、对谈、教程、测评和真人 UGC 推广确定手机拍摄关系、人物真实感与视频提示词；真人图片仅用真实感规则，不用于常规剧情大片、棚拍广告大片或动画。可独立交付拍摄方案与提示词，也可协同 virtual-presenter、advertising-creator、zero-to-story 及 h3-prompt-writing / canvas-workspace 推进生成。
+description: 为 vlog、街访、对谈、教程、测评、口播和真人 UGC 推广设计手机拍摄方案及提示词。真人图片仅用真实感规则。棚拍广告、常规剧情片和动画另走对应入口。
 metadata:
   version: "0.1.0"
 ---

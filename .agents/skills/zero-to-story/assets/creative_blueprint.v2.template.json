@@ -85,7 +85,7 @@
         "last_frame_source": null,
         "runtime_input_keys": ["storyboard_board.P001"],
         "planning_only_asset_keys": [],
-        "reason": "[STEP 1 先说明为什么 R2V 需要这一张 [rowsxcolumns] 自包含分镜板，再说明板内每格按从左到右、从上到下映射的 Beat、Setup 和唯一信息；STEP 3 只调用一次图片生成，不生成独立帧或后期拼接；必要时才在 runtime_input_keys 追加非分镜引用]"
+        "reason": "[选择分镜板的依据及各格对应的节拍、机位与可见信息]"
       }
     ],
     "shots": [
@@ -101,8 +101,8 @@
         "actions": ["[一个可见主动作]"],
         "camera_moves": ["[一个摄影机动作或 fixed]"],
         "purpose": "[本镜头新增的信息]",
-        "state_before": {"[状态键]": "[镜头开始状态]"},
-        "state_after": {"[状态键]": "[镜头结束状态]"},
+        "state_before": {"[状态键]": "[进入时可见状态]"},
+        "state_after": {"[状态键]": "[离场时可见状态]"},
         "text_strategy": "none",
         "post_asset": null
       }

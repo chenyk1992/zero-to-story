@@ -20,30 +20,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlsplit
 
+from lfo.contracts.errors import ExecutorError
+
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 DEFINITIVE_HTTP_FAILURE_CODES = frozenset({400, 401, 403, 404, 405, 409, 413, 415, 422, 429})
-
-
-class ExecutorError(RuntimeError):
-    """A production error carrying explicit Canvas run terminal semantics."""
-
-    stage: str = "input_validation"
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        provider_task_id: str | None = None,
-        status: str = "failed",
-        stage: str | None = None,
-    ) -> None:
-        super().__init__(message)
-        if status not in {"failed", "unknown"}:
-            raise ValueError(f"unsupported executor error status: {status}")
-        self.provider_task_id = provider_task_id
-        self.status = status
-        if stage is not None:
-            self.stage = stage
 
 
 @dataclass(frozen=True)

@@ -10,9 +10,10 @@ import pytest
 
 from lfo.canvas.capabilities import CapabilityCatalog
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
-from lfo.comfy import transport, yue2_music
-from lfo.media._ffmpeg import run_command
+from lfo.comfy import transport
+from lfo.comfy.models import yue2_music
+from lfo.io.ffmpeg import run_command
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 

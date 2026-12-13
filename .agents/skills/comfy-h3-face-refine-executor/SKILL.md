@@ -1,17 +1,13 @@
 ---
 name: comfy-h3-face-refine-executor
-description: 由 Canvas worker 使用本地 H3 FaceRefine 修复单镜头内单人（solo）或双人（duet）的小脸，支持同镜头 17k+5 窗口裁切与回贴，沿用原始画面与音轨。
+description: 仅供 Canvas worker 执行或诊断本地 H3 FaceRefine 单镜头单人或双人小脸修复。
 ---
 
 # H3 FaceRefine 局部修脸
 
 只由画布服务执行已确认的脚本任务，遵守[本地 ComfyUI](../../../guides/local-windows.md)的机器锁、预检、单次提交、取回和验收规则。
 
-- 支持两种模式：
-  - `solo`（单人局部修脸）：连接 1 段视频和 1 张对应角色定妆图，填写 `anchor_frame`、`face_x`、`face_y`。
-  - `duet`（双人同框修脸）：连接 1 段视频和按画面左右顺序排列的 2 张不同角色定妆图，填写 `anchor_frame`、`left_x`、`right_x`、`anchor_y`（右脸纵坐标不同时可另填 `right_y`）。
-- 窗口对齐与长镜头支持：输入须为 24 fps 恒定帧率同一连续镜头。≤ 96 帧且未填窗口字段时整段送入；超过 96 帧的长镜头或仅需局部修脸时，在参数中填写 `start_frame`、`frame_count`（单窗最多 90 帧）及可选镜头边界 `shot_start_frame`、`shot_end_frame`，执行器会在同一连续镜头内自动按最小 `17k + 5`（5、22、39、56、73、90 帧）裁出工作窗口送入 Comfy，完成后自动将目标区间精准回贴原片并原样复制源音轨。
-- 依赖 Carasibana 的 ComfyUI-H3-FaceRefine（当前接线基于 d8521d14）、face_yolov8m.pt、本地 H3 的 FL2VA INT8、NVFP4 文本编码器、H3 VAE 和 FL2V 8 步 LoRA。用 Comfy 核心视频节点保留画面时序，最终复用源音轨。
+按[安装指南](../../../guides/install-guide.md#能力总览)核对插件版本，按[输入契约](capability.json)选择单人或双人。双人定妆图按画面左右排列，跟踪点和窗口须在同一连续镜头内。
 - 先核对跟踪预览视频（`track-solo` 或 `track-left` / `track-right`），再以原声、完整构图和逐帧抽查比较原片与修复版。失败或遮挡导致身份证据不足时保留未知，不用清晰度代替身份判断。
 
 ## 粗剪选段、对齐与验收

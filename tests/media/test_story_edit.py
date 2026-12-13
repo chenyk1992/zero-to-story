@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lfo.media._ffmpeg import probe, run_command
+from lfo.io.ffmpeg import probe, run_command
 from lfo.media.mv_preview import _verify_ass_support
 from lfo.media.story_edit import (
     _check_adopted_assets,

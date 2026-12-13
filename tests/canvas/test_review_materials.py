@@ -10,8 +10,8 @@ import pytest
 from lfo.canvas.capabilities import CapabilityCatalog
 from lfo.canvas.review_materials import prepare_video_review
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
-from lfo.media._ffmpeg import probe, run_command
+from lfo.io.ffmpeg import probe, run_command
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 
@@ -130,7 +130,7 @@ def test_material_failure_keeps_successful_run_and_does_not_hold_confirmation_lo
         service._confirm_lock.release()
         calls.append(1)
         raise RuntimeError("preview encoder unavailable")
-    monkeypatch.setattr("lfo.canvas.service.prepare_video_review", fail)
+    monkeypatch.setattr("lfo.canvas.service.outputs.prepare_video_review", fail)
     try:
         result = service.complete_agent(run["id"], "owner", outputs=[{"path": str(clip), "kind": "video"}])
         assert result["status"] == "succeeded" and result["review"] is None

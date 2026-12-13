@@ -10,8 +10,8 @@ from pathlib import Path
 
 from lfo.canvas.__main__ import main as canvas_cli_main
 from lfo.canvas.gc import inspect_and_clean_workspace
-from lfo.canvas.settings import CanvasSettings
 from lfo.canvas.store import CanvasStore
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 

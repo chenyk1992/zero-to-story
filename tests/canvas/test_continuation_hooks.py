@@ -11,7 +11,7 @@ import pytest
 
 from lfo.canvas.server import CanvasHTTPServer
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 INTERRUPT = PROJECT / ".agents/skills/canvas-workspace/scripts/continuation_interrupt.py"

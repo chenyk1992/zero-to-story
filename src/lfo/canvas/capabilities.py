@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import copy
-import json
 import os
 import shutil
 from pathlib import Path
 from typing import Any
 
-from lfo.canvas.input_contract import validate_input_contract
+from lfo.contracts.capabilities import capability_files, read_capability
+from lfo.contracts.input_contract import validate_input_contract
 
 
 class CapabilityCatalog:
@@ -23,20 +23,13 @@ class CapabilityCatalog:
         ):
             raise ValueError("host_tools 需要当前接手会话实际可调用的工具名称列表")
         tools = set(host_tools or [])
-        paths = sorted(self.skills_root.glob("*/capability.json"))
-        paths += sorted(self.skills_root.glob("*/references/capabilities/*.json"))
         entries: dict[str, dict[str, Any]] = {}
-        for path in paths:
+        for path in capability_files(self.skills_root):
             try:
-                item = json.loads(path.read_text(encoding="utf-8"))
-                if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+                loaded = read_capability(path, self.skills_root)
+                if loaded is None:
                     continue
-                relative = path.relative_to(self.skills_root)
-                skill_dir = self.skills_root / relative.parts[0]
-                item["_skill_dir"] = str(skill_dir)
-                item["skill"] = item.get("skill", skill_dir.name)
-                item["installed"] = item.get("execution") in {"script", "agent"}
-                item["available"] = item["installed"]
+                skill_dir, item = loaded
                 if item.get("execution") == "agent":
                     required = item.get("requires_tools", [])
                     item["available"] = bool(required) and set(required).issubset(tools)

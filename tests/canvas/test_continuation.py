@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
 from lfo.canvas.store import (
     CanvasStore,
     ContinuationRevisionError,
     ContinuationRevisionRequiredError,
 )
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 

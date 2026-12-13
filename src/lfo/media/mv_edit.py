@@ -12,7 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from lfo.media._ffmpeg import probe, probe_audio, run_command
+from lfo.io.ffmpeg import probe, probe_audio, run_command
 from lfo.media.audio import AudioMixer, AudioMixRequest, AudioTrack, parse_ducking_windows
 from lfo.media.music_timeline import validate_music_timeline
 from lfo.media.mv_render import render_visual_segments, validate_cache_directory

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
 
 
 def test_silence_has_no_reliable_beat_or_bpm(tmp_path):

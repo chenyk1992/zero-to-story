@@ -391,6 +391,26 @@ def test_paused_and_abandoned_attention_do_not_release_execution_occupancy(tmp_p
         assert store.get_run(first["id"])["status"] == "running"
 
 
+def test_no_recovery_token_or_event_if_claim_update_is_skipped(tmp_path) -> None:
+    with CanvasStore(tmp_path / "claim.sqlite3") as store:
+        canvas = store.create_canvas("demo", _graph())
+        run = store.create_run(canvas["id"], "video-1", canvas["version"], "req-1", _snapshot())
+        store.claim_run(run["id"], owner_token="owner")
+        store.update_run(run["id"], status="unknown", stage="generation", error="original")
+        events = store.list_events()
+        store._conn().execute(
+            "CREATE TEMP TRIGGER skip_claim BEFORE UPDATE OF recovery_token ON node_runs "
+            "BEGIN SELECT RAISE(IGNORE); END"
+        )
+        with pytest.raises(RunStateError) as error:
+            store.claim_recovery(run["id"], "核实原任务")
+        assert error.value.code == "recovery_busy"
+        assert store.list_events() == events
+        store._conn().execute("DROP TRIGGER skip_claim")
+        assert store.claim_recovery(run["id"], "核实原任务")
+        assert len(store.list_events()) == len(events) + 1
+
+
 def test_reconcile_requires_bound_evidence_and_preserves_original_error(tmp_path) -> None:
     with CanvasStore(tmp_path / "reconcile.sqlite3") as store:
         canvas = store.create_canvas("demo", _graph())

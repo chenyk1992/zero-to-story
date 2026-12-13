@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 
 from lfo.canvas.capabilities import CapabilityCatalog
-from lfo.canvas.input_contract import validate_input_contract
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.contracts.input_contract import validate_input_contract
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 CAPABILITY_PATH = PROJECT / ".agents" / "skills" / "comfy-upscale-executor" / "capability.json"

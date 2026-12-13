@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from uuid import uuid4
 
-from lfo.media._ffmpeg import MediaCommandError, atomic_replace, probe, run_command
+from lfo.io.ffmpeg import MediaCommandError, atomic_replace, probe, run_command
 
 
 @dataclass

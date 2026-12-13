@@ -12,8 +12,8 @@ import pytest
 
 from lfo.canvas.graph import CanvasError
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
 from lfo.canvas.store import CanvasStore
+from lfo.runtime.settings import CanvasSettings
 
 
 @pytest.fixture
@@ -62,11 +62,11 @@ def rejected_video(tmp_path, monkeypatch):
     candidate = folder / "derived.mp4"
     candidate.write_bytes(b"repaired video")
     monkeypatch.setattr(
-        "lfo.canvas.service.probe",
+        "lfo.canvas.service.outputs.probe",
         lambda _: {"duration_ms": 1000, "width": 480, "height": 864, "codec": "h264"},
     )
     monkeypatch.setattr(
-        "lfo.canvas.service.run_command",
+        "lfo.canvas.service.reviews.run_command",
         lambda *a, **kw: subprocess.CompletedProcess(a[0], 0, "frame=24\nprogress=end\n", ""),
     )
     yield service, run["id"], original, candidate, token
@@ -138,7 +138,7 @@ def test_derived_rejects_invalid_files_without_mutation(rejected_video, tmp_path
 def test_derived_requires_stable_decodable_video(rejected_video, monkeypatch, case):
     service, rid, _, candidate, _ = rejected_video
     if case == "probe":
-        monkeypatch.setattr("lfo.canvas.service.probe", lambda _: {"duration_ms": 0})
+        monkeypatch.setattr("lfo.canvas.service.outputs.probe", lambda _: {"duration_ms": 0})
     else:
 
         def decode(*args, **kwargs):
@@ -150,7 +150,7 @@ def test_derived_requires_stable_decodable_video(rejected_video, monkeypatch, ca
                 args[0], 0, "frame=0" if case == "no_frames" else "frame=24", ""
             )
 
-        monkeypatch.setattr("lfo.canvas.service.run_command", decode)
+        monkeypatch.setattr("lfo.canvas.service.reviews.run_command", decode)
     before = service.store.get_run(rid)
     with pytest.raises((ValueError, RuntimeError)):
         submit(service, rid, candidate)
@@ -192,11 +192,11 @@ def test_derived_cas_rechecks_after_media_validation(rejected_video, monkeypatch
 
     def decode(*args, **kwargs):
         assert service._confirm_lock.locked()
-        monkeypatch.setattr("lfo.canvas.store._now", lambda: "2099-01-01T00:00:00.000Z")
+        monkeypatch.setattr("lfo.canvas.store.runs._now", lambda: "2099-01-01T00:00:00.000Z")
         service.store.set_attention(rid, "paused", "concurrent operator update")
         return subprocess.CompletedProcess(args[0], 0, "frame=24", "")
 
-    monkeypatch.setattr("lfo.canvas.service.run_command", decode)
+    monkeypatch.setattr("lfo.canvas.service.reviews.run_command", decode)
     with pytest.raises(CanvasError, match="run changed"):
         submit(service, rid, candidate)
     after = service.store.get_run(rid)
@@ -216,7 +216,7 @@ def test_derived_non_succeeded_run_is_not_reviewable(rejected_video):
 def test_derived_actual_video_decode(rejected_video, monkeypatch):
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         pytest.skip("FFmpeg and ffprobe required for real decode check")
-    from lfo.media._ffmpeg import probe, run_command
+    from lfo.io.ffmpeg import probe, run_command
 
     service, rid, _, candidate, _ = rejected_video
     run_command(
@@ -236,8 +236,8 @@ def test_derived_actual_video_decode(rejected_video, monkeypatch):
             str(candidate),
         ]
     )
-    monkeypatch.setattr("lfo.canvas.service.probe", probe)
-    monkeypatch.setattr("lfo.canvas.service.run_command", run_command)
+    monkeypatch.setattr("lfo.canvas.service.outputs.probe", probe)
+    monkeypatch.setattr("lfo.canvas.service.reviews.run_command", run_command)
     assert submit(service, rid, candidate)["review"]["decision"] == "ACCEPT"
 
 

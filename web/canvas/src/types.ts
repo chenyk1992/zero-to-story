@@ -106,6 +106,7 @@ export interface Canvas {
 }
 
 export interface CapabilityOption {
+  modes?: string[];
   value: string;
   label: string;
 }
@@ -119,7 +120,7 @@ export interface CapabilityField {
   key: string;
   label: string;
   type: 'number' | 'select' | 'text' | 'boolean';
-  group: 'specs' | 'advanced';
+  group?: 'specs' | 'advanced';
   options?: CapabilityOption[];
   min?: number;
   max?: number;
@@ -129,9 +130,25 @@ export interface CapabilityField {
   modes?: string[];
   default?: string | number | boolean;
   required?: boolean;
+  required_in_modes?: string[];
+  required_unless_true?: string;
+  must_be_true?: boolean;
 }
 
 export interface Capability {
+  parameter_rules?: Array<{
+    when: Record<string, string | number | boolean>;
+    require?: Record<string, string | number | boolean>;
+    min?: Record<string, number>;
+    message: string;
+  }>;
+  input_rules?: Record<string, {
+    allowed?: string[];
+    required?: string[];
+    min_counts?: Record<string, number>;
+    any_of?: string[];
+    when_enabled?: Record<string, { needs?: string[]; excludes?: string[] }>;
+  }>;
   id: string;
   label: string;
   node_types: CanvasNodeType[];

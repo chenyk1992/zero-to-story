@@ -88,10 +88,10 @@ def test_compact_client_receipt_includes_endpoints_of_removed_edges(tmp_path, op
     import threading
     from pathlib import Path
 
-    from lfo.canvas.client import CanvasClient
     from lfo.canvas.server import CanvasHTTPServer
     from lfo.canvas.service import CanvasService
-    from lfo.canvas.settings import CanvasSettings
+    from lfo.runtime.client import CanvasClient
+    from lfo.runtime.settings import CanvasSettings
 
     settings = CanvasSettings(Path(__file__).resolve().parents[2], tmp_path / "state", tmp_path / "media", 0)
     service = CanvasService(settings, start_worker=False)

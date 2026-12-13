@@ -5,10 +5,10 @@ from __future__ import annotations
 from lfo.aistudio.client import (
     AIStudioClient,
     AIStudioConfig,
-    ExecutorError,
     load_runtime_config,
     redact_secret,
 )
+from lfo.contracts.errors import ExecutorError
 
 __all__ = [
     "AIStudioClient",

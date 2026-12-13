@@ -105,36 +105,19 @@
 
 宿主 Agent 型图片仍按[执行结果交接](../../canvas-workspace/references/agent-result-handoff.md)逐项保存回执和回填；无法保证并行中独立持久保存时逐张执行。下文依赖允许并行不代表可以用聚合异常代替各图片的真实状态，用户明确要求逐张时沿用该要求。
 
-STEP 1 先在 `storyboard_brief.md` 和 `creative_blueprint.json` 中锁定每个 Panel 的 operation，再选择 `visual_asset_policy`。STEP 3 只物化该计划，不重新决定模式。
+STEP 1 在简报和蓝图中按[控制需求](storyboard-production.md#选择控制方式)选模式，再定素材策略。STEP 3 只准备计划中的实际输入。规划资料用于审阅，若改作参考，先更新计划。模式、素材键顺序、规划资料隔离和网格组合由[蓝图预检](creative-blueprint.md)核对。
 
-| Policy | STEP 3 动作 | 常见 operation | 运行时用途 |
-|---|---|---|---|
-| `none` | 不调用图片模型；使用文本或等待上一 Clip 真实尾帧 | T2V、同场接力 I2V | 由 `runtime_input_keys` 显式决定 |
-| `storyboard_board` | 按 STEP 1 锁定的布局一次生成或复用一张与目标成片媒介一致的分镜板 | R2V | 以 `storyboard_board.<panel>` 作为一个 fixed reference（需跨镜锁音色时可叠加核心角色的 `reference_audio`） |
-| `reference_assets` | 复用已明确选择、各有用途的 typed 图片、视频或声音参考，如场景视频、开场构图、人物正面或声音样本 | R2V | 按 `kind` 绑定独立 `reference_image`、`reference_video` 或 `reference_audio` 槽位；不视作精确首帧、不强制分镜板 |
-| `scene_keyframe` | 生成或复用一张与成片画幅、媒介一致的场景/首帧关键帧 | 新场景 I2V | I2V 时它必须是唯一精确首帧 |
-| `last_frame` | 生成一张与成片画幅、媒介一致的目标尾帧 | FL2V | 与精确首帧成对传入，不附加分镜板 |
-
-`runtime_input_keys` 是会真正传给视频模型的最小素材集。`planning_only_asset_keys` 只供导演审阅、历史对照或人工说明，默认不在 STEP 3 物化，禁止绑定为 H3/Canvas 参考。R2V 可以选择 `storyboard_board` 或 `reference_assets`；若选择分镜板，必须在 STEP 1 以 `storyboard_board` 和明确布局重新纳入当前计划。资产不能反向决定 operation。
+纯文字或沿用真实尾帧时无需另制图。新场景可准备首帧，目标结尾明确时准备配对尾帧。R2V 按用途选择整张分镜板或独立图片、视频、声音参考。需要跨镜锁音色时另接真实声音参考。
 
 ### 当前 Panel 的素材检查
 
-按当前 Panel 的实际输入检查素材，将结论写入现有计划和 Canvas；素材已齐且无真实依赖的独立 Panel 可继续：
-
-| 项目 | 核对内容与责任 |
-| --- | --- |
-| 存在 | Canvas readiness 核对实际文件、已接受尾帧依赖和当前能力输入是否可用；T2V 没有视觉参考也可以成立。就绪表述按[素材就绪形态](../../../../guides/ai-system-prompt.md#素材就绪形态按真实状态不按节点存在)。 |
-| 用途 | 创作者说明这项素材为何服务当前模式，例如精确首帧、身份、场景布局或声音参考；`planning_only` 不能充当运行时素材。 |
-| 绑定 | Canvas 快照的端口和槽位必须与计划一致；创作者再核对图中人物、状态和构图是否真能承担所声明用途，不能仅凭 `related` 关联推断。 |
-| 版本 | 创作者确认引用的是计划中的资产版本；真实续接使用已 `ACCEPT` 的源版本。Canvas 确认时冻结实际输入，后续替换素材按新快照处理。 |
-
-这四项由 Canvas 就绪检查、创作者的导演判断和既有确认流程承担。等待另一个 Panel 的角色图时，当前 Panel 若自身 `runtime_input_keys` 已齐全且没有真实依赖，仍可按原计划推进。
+用 `canvas_readiness` 核实当前输入，按[素材就绪形态](../../../../guides/ai-system-prompt.md#素材就绪形态按真实状态不按节点存在)记录状态。逐项对照快照的实际端口、槽位和版本，再查看人物、状态、构图或声音是否符合用途。资料关联边不传入模型。精确续接绑定已采用的源版本，替换素材后重新核对受影响的快照。独立且就绪的 Panel 可继续。
 
 ## R2V 自包含可变网格分镜板
 
 ### STEP 1 锁定布局
 
-只有选择 `visual_asset_policy: "storyboard_board"` 的 R2V Panel 才需要在生成图片前写明 `storyboard_layout`。布局使用规范的 `rowsxcolumns` 小写字符串，例如 `1x2`、`2x2`、`2x3`；行数乘列数必须为 2–6。选择 `reference_assets` 时不强制生成分镜板；这里描述的是分镜板网格，不替代成片的 `aspect_ratio`。
+选择 `storyboard_board` 时，生成前在 `storyboard_layout` 写明行列，如 `2x3`。另定成片画幅。合法布局和边界见[预检用例](../../../../tests/skills/test_creative_blueprint.py)。
 
 每个 Panel 只有一个 `storyboard_board.<panel>` asset key 和一张图片。STEP 3 直接按锁定布局生成整张分镜板，不先生成单格图片，不下载后拼接，也不把单格作为额外 H3 引用。板内格子固定按从左到右、从上到下读取；`storyboard_brief.md` 和图片提示词写清每格对应的 Beat、Camera Setup 与控制用途。
 
@@ -308,5 +291,5 @@ STEP 1 先在 `storyboard_brief.md` 和 `creative_blueprint.json` 中锁定每�
 - 故事板 Camera Setup 行的“运镜”列优先用本表的明确术语，并写出叙事作用与起止；其他必要拍法用无歧义的空间描述，不用“跟拍”“推进”等泛词作为唯一描述。运动方式和景别按画幅、表演与用途选择，不把单一技巧视为天然高级或廉价。
 - 分镜板本身不需要写出运镜词，但按阅读顺序排列的格子应符合运镜逻辑（如 `dolly in` 后的格子中人物占据画面更大）。
 - 跨 Panel 末态承接时，写清运镜方向（"上镜结束在 `tilt up` 末态"），下 Panel 第一镜的运镜要能合理接续。
-- 完整成片只对已接受的 Canvas 输出做确定性媒体处理；`match cut` 仍是剪辑关系。若需要淡化、黑场或声音桥接，必须由单个 Clip 完整持有，或在最终时间线中以已确认的确定性处理实现，不触发生成模型。
+- 转场归属与后期处理见[跨 Panel 边界契约](storyboard-brief.md#跨-panel-边界契约)。
 - 焦距、景深与构图意图是可选的表达增强，不是画质等级，不要求每个 Setup 填满。

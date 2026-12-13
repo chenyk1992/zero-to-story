@@ -7,8 +7,8 @@ import json
 import sys
 from pathlib import Path
 
-from lfo.canvas.client import CanvasClient
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 
 def main(argv: list[str] | None = None) -> int:

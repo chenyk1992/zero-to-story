@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 
 from lfo.canvas.accepted_tail import extract_accepted_tail
-from lfo.canvas.settings import CanvasSettings
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
+from lfo.runtime.settings import CanvasSettings
 
 
 def client_for(tmp_path, decision="ACCEPT"):

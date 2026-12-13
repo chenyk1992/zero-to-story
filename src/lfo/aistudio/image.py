@@ -10,15 +10,17 @@ import json
 from pathlib import Path
 from typing import Any
 
-from lfo.aistudio.client import AIStudioClient, AIStudioConfig, ExecutorError, load_runtime_config
-from lfo.aistudio.media_utils import inspect_static_image, materialize_png
-from lfo.canvas.input_contract import validate_input_contract
+from lfo.aistudio.client import AIStudioClient, AIStudioConfig, load_runtime_config
+from lfo.contracts.capabilities import read_skill_capability
+from lfo.contracts.errors import ExecutorError
+from lfo.contracts.input_contract import validate_input_contract
+from lfo.io.images import inspect_static_image, materialize_png
 
 SKILL_ROOT = Path(__file__).resolve().parents[3] / ".agents" / "skills" / "aistudio-image-executor"
 
 
 def load_capability() -> dict[str, Any]:
-    return json.loads((SKILL_ROOT / "capability.json").read_text(encoding="utf-8"))
+    return read_skill_capability(SKILL_ROOT)
 
 
 def normalize_snapshot(

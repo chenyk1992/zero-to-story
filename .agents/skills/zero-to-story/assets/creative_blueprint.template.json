@@ -1,6 +1,0 @@
-{
-  "$comment": "Retired duplicate. Use creative_blueprint.v2.template.json; no v1 compatibility path is maintained.",
-  "schema": "zero-to-story.creative-blueprint.v2",
-  "retired": true,
-  "replacement": "creative_blueprint.v2.template.json"
-}

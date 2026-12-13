@@ -1,6 +1,6 @@
 ---
 name: short-drama-production
-description: 短剧四阶段端到端制作：从题材与分集大纲/剧本（含出海改编），到角色定妆与状态递进参考、空间四视图场景参考、关键道具与状态参考，再到防跳切分镜规划、片段提示词与单集成片合成。适用于微短剧快速建项与全流程推进；深度多集编剧可协同 short-drama-screenwriter，复杂导演与节点生成经 zero-to-story、h3-prompt-writing 和 canvas-workspace 执行。
+description: 微短剧四阶段制作与出海改编，覆盖分集剧本、人物定妆、场景和道具参考、防跳切分镜、提示词与单集成片。仅做深度编剧交 short-drama-screenwriter。
 ---
 
 # 短剧四阶段制作

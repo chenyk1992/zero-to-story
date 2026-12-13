@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from lfo.media._ffmpeg import MediaCommandError, probe
+from lfo.io.ffmpeg import MediaCommandError, probe
 from lfo.media.subtitles import SubtitleCue, map_cues_over_kept_intervals
 from lfo.media.timeline import ClipSegment, TimelineAssembler, TimelineResult, TimelineSpec
 

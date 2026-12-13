@@ -69,7 +69,7 @@ ADVANCED_KEYS = frozenset(
 
 
 try:
-    from lfo.media._ffmpeg import probe as _project_probe
+    from lfo.io.ffmpeg import probe as _project_probe
 except ImportError:  # pragma: no cover - direct standalone invocation fallback
     _project_probe = None
 
@@ -261,11 +261,7 @@ def normalize_snapshot(snapshot: object) -> dict[str, Any]:
             raise ExecutorError("r2v does not support a last_frame input")
         if not (images or videos or audios):
             raise ExecutorError("r2v requires at least one reference asset")
-        if frame_zero_video_guide and not videos:
-            raise ExecutorError(
-                "frame_zero_video_guide requires at least one reference video"
-            )
-    from lfo.canvas.input_contract import validate_input_contract
+    from lfo.contracts.input_contract import validate_input_contract
 
     capability = json.loads((pathlib.Path(__file__).resolve().parents[1] / "capability.json").read_text(encoding="utf-8"))
     try:

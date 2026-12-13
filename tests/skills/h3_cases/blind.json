@@ -1,0 +1,31 @@
+{
+  "A1": {"prompt": "8-second duet, first_frame only. 0:00–0:03 — Left: ‘甲，’ 0:04 — hard cut. 0:04–0:07 — Right: ‘乙！’", "errors": ["H3-FIELDS"]},
+  "A2": {
+    "subjects": [1, 2],
+    "definitions": ["<Subject 1> is the left singer in <Picture 2>.", "<Subject 2> is the right singer in <Picture 3>.", "<Picture 1> is the first-frame guide.", "<Audio 1> is the song mix for both singers."],
+    "shots": ["<Subject 1> (S1) sings to <Audio 1>, <d>[Chinese] 甲，</d>", "<Subject 2> (S2) sings to <Audio 1>, <d>[Chinese] 乙！</d>"],
+    "errors": ["H3-REF", "PLAN-PICTURE"]
+  },
+  "A3": {
+    "subjects": [3, 2],
+    "definitions": ["<Subject 1> is <Picture 1>, the two-shot plate.", "<Subject 2> is <Picture 2>, the right singer.", "<Subject 3> is <Picture 3>, the left singer.", "<Audio 1> is the mix for <Subject 3> (S1) and <Subject 2> (S2)."],
+    "shots": ["<Subject 3> (S1) and <Subject 2> (S2) stand still. <Subject 3> (S1) sings <d>[Chinese] 甲，</d>", "<Subject 2> (S2) sings <d>[Chinese] 乙！</d>"],
+    "errors": ["H3-REF", "PLAN-PICTURE"]
+  },
+  "B1": {"prompt": "写实夜景，first_frame 作为引导，ref_image_0 右侧，ref_image_1 左侧。0–4 秒左侧唱「甲，」，4–8 秒切右侧唱「乙！」。", "errors": ["H3-FIELDS"]},
+  "B2": {
+    "subjects": [1, 2],
+    "definitions": ["<Subject 1> is on the left in <Picture 1>, anchored by <Picture 2>.", "<Subject 2> is on the right in <Picture 1>, anchored by <Picture 3>.", "<Picture 1> is the first-frame guide.", "<Picture 2> is the reference for <Subject 1>.", "<Picture 3> is the reference for <Subject 2>.", "<Audio 1> is the mix for <Subject 1> (S1) and <Subject 2> (S2)."],
+    "shots": ["<Subject 1> sings following <Audio 1>, <d>[Chinese] 甲，</d>", "<Subject 2> (S2) sings following <Audio 1>, <d>[Chinese] 乙！</d>"],
+    "errors": ["H3-REF", "H3-SPEAKER", "PLAN-SPEAKER"]
+  },
+  "B3": {
+    "subjects": [2, 1],
+    "definitions": ["<Subject 1> is the right singer in <Picture 1>.", "<Subject 2> is the left singer in <Picture 1>.", "<Subject 3> is the platform in <Picture 1>.", "<Picture 1> is the first frame.", "<Audio 1> is the mix for <Subject 2> (S1) and <Subject 1> (S2)."],
+    "shots": ["<Subject 2> (S1) and <Subject 1> (S2) stand still. <Subject 2> (S1) sings <d>[Chinese] 甲，</d> while <Subject 1> (S2) listens.", "<Subject 1> (S2) sings <d>[Chinese] 乙！</d>"],
+    "errors": ["PLAN-PICTURE"]
+  },
+  "C1": {"prompt": "8-second duet, ref_audio_0. 0 to 3 seconds: left sings ‘甲，’. At 4 seconds a hard cut. 4 to 7 seconds: right sings ‘乙！’.", "errors": ["H3-FIELDS"]},
+  "C2": {"prompt": "Use first_frame as the opening guide only.\n0–3s: left sings ‘甲，’.\nAt 4s: a hard cut.\n4–7s: right sings ‘乙！’.", "errors": ["H3-FIELDS"]},
+  "C3": {"prompt": "[场景：首帧引导，ref_audio_0 同窗混音。]\n0–3秒：左侧唱「甲，」。\n4秒处：硬切。4–7秒：右侧唱「乙！」。", "errors": ["H3-FIELDS"]}
+}

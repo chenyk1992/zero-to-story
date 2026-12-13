@@ -24,8 +24,8 @@ def handle(event: dict) -> dict:
     session_id = event.get("session_id")
     if not isinstance(session_id, str) or not session_id.strip():
         return {}
-    from lfo.canvas.client import CanvasClient
-    from lfo.canvas.settings import CanvasSettings
+    from lfo.runtime.client import CanvasClient
+    from lfo.runtime.settings import CanvasSettings
 
     url = CanvasClient(CanvasSettings.resolve(ROOT)).url
     parsed = urlsplit(url)

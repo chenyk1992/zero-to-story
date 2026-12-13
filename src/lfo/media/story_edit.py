@@ -16,7 +16,7 @@ from array import array
 from pathlib import Path
 from typing import Any
 
-from lfo.media._ffmpeg import probe, run_command
+from lfo.io.ffmpeg import probe, run_command
 from lfo.media.audio import AudioMixer, AudioMixRequest, AudioTrack, parse_ducking_windows
 from lfo.media.mv_edit import (
     _check_still,
@@ -1016,8 +1016,8 @@ def render_story_preview(
 
 
 def _canvas_read(canvas_id: str, suffix: str) -> dict[str, Any]:
-    from lfo.canvas.client import CanvasClient
-    from lfo.canvas.settings import CanvasSettings
+    from lfo.runtime.client import CanvasClient
+    from lfo.runtime.settings import CanvasSettings
 
     project_root = Path(__file__).resolve().parents[3]
     return CanvasClient(CanvasSettings.resolve(project_root)).request(

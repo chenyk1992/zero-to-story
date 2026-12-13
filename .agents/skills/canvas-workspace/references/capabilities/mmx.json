@@ -11,7 +11,18 @@
   "fields": [
     {"key": "duration", "label": "时长（秒）", "type": "number", "group": "specs", "min": 4, "max": 15, "integer": true, "required": true},
     {"key": "aspect_ratio", "label": "画幅比例", "type": "select", "group": "specs", "required": true,
-      "options": [{"value": "adaptive", "label": "自适应"}, {"value": "21:9", "label": "21:9"}, {"value": "16:9", "label": "16:9"}, {"value": "4:3", "label": "4:3"}, {"value": "1:1", "label": "1:1"}, {"value": "3:4", "label": "3:4"}, {"value": "9:16", "label": "9:16"}]}
+      "options": [{"value": "adaptive", "label": "自适应", "modes": ["i2v", "fl2v", "r2v"]}, {"value": "21:9", "label": "21:9"}, {"value": "16:9", "label": "16:9"}, {"value": "4:3", "label": "4:3"}, {"value": "1:1", "label": "1:1"}, {"value": "3:4", "label": "3:4"}, {"value": "9:16", "label": "9:16"}]}
   ],
+  "input_rules": {
+    "t2v": {"allowed": []},
+    "i2v": {"allowed": ["first_frame"], "required": ["first_frame"]},
+    "fl2v": {"allowed": ["first_frame", "last_frame"], "required": ["first_frame", "last_frame"]},
+    "r2v": {
+      "allowed": ["reference_images", "reference_videos", "reference_audios"],
+      "any_of": ["reference_images", "reference_videos"],
+      "max_counts": {"reference_images": 9, "reference_videos": 3, "reference_audios": 3},
+      "file_extensions": {"reference_videos": [".mp4", ".mov"], "reference_audios": [".mp3", ".wav"]}
+    }
+  },
   "handoff": "使用当前宿主已安装的 mmx-cli Skill 与 mmx CLI，指定所选 MiniMax-H3 模型并完整传递固定提示词、时长、比例与素材用途；仅提交一次，不重新优化定稿提示词。缺能力或凭据则停止，不自动安装。"
 }

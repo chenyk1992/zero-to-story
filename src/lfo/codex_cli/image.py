@@ -16,9 +16,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from lfo.aistudio.client import ExecutorError
-from lfo.aistudio.media_utils import inspect_static_image, materialize_png
-from lfo.canvas.input_contract import validate_input_contract
+from lfo.contracts.capabilities import read_skill_capability
+from lfo.contracts.errors import ExecutorError
+from lfo.contracts.input_contract import validate_input_contract
+from lfo.io.images import inspect_static_image, materialize_png
 
 SKILL_ROOT = Path(__file__).resolve().parents[3] / ".agents" / "skills" / "codex-image-executor"
 DEFAULT_TIMEOUT_SECONDS = 600.0
@@ -35,7 +36,7 @@ ASPECT_RATIO_HINTS = {
 
 
 def load_capability() -> dict[str, Any]:
-    return json.loads((SKILL_ROOT / "capability.json").read_text(encoding="utf-8"))
+    return read_skill_capability(SKILL_ROOT)
 
 
 def resolve_codex_executable() -> str:

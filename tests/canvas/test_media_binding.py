@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from lfo.canvas.media import CanvasMedia
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 
 def test_read_only_parent_checks_are_cached_but_confirmation_rehashes(tmp_path, monkeypatch):

@@ -67,6 +67,19 @@ An imported track replaces the generated ``song`` example above with an
       }
     }
 
+For visible singing or rap, set ``visible_singing: true`` on the Panel.
+For an excerpt, bind the actual clip separately from the master track::
+
+    "song_reference": {
+      "song_sha256": "<accepted master sha256>",
+      "song_window_ms": {"start": 20000, "end": 26000},
+      "sha256": "<reference_audio clip sha256>"
+    }
+
+The uncut master can be identified directly by its digest. Other audio
+references alone do not imply singing. Clip provenance is declared by the
+caller. A matching duration and digest cannot identify who sings a line.
+
 ``input_bindings`` enumerate this panel's actual first-frame and image-reference
 inputs.  They do not prescribe a three-card or three-view set; a panel with no
 picture inputs uses an empty array.  Only explicitly selected ``h3`` text
@@ -96,13 +109,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from lfo.canvas.graph import resolve_input_bindings, validate_graph
-from lfo.media._ffmpeg import probe
+from lfo.io.ffmpeg import probe
 
 _HEX = frozenset("0123456789abcdef")
 _IMAGE_SLOTS = frozenset({"first_frame", "reference_images"})
@@ -237,6 +251,8 @@ def inspect_mv_panel(
         graph, production.get("song"), runs, media, add, panel_id, verify_files
     )
     window = _valid_window(panel.get("song_window_ms"), add, panel_id)
+    if song_path and song_context and verify_files:
+        _check_audio_duration(song_path, song_context["duration_ms"], "mv_song_duration_stale", add, panel_id)
     if window and song_context and window[1] > song_context["duration_ms"]:
         add("mv_song_window_out_of_range", "Panel歌曲时间窗超出当前采用歌曲时长", shot_id=panel_id)
 
@@ -248,8 +264,16 @@ def inspect_mv_panel(
     elif mode != snapshot.get("mode"):
         add("mv_mode_stale", "Panel记录的视频模式与当前实际快照不一致", shot_id=panel_id)
 
+    try:
+        resolved = resolve_input_bindings(canvas, node_id, runs)
+    except (ValueError, KeyError) as exc:
+        add("mv_input_resolution_failed", f"无法解析Panel输入：{exc}", shot_id=panel_id)
+        resolved = []
+    song_reference = _check_song_reference(
+        panel, snapshot, resolved, song_context, window, media, add, panel_id, verify_files,
+    )
     bindings_by_id, bound_context, _image_hashes = _image_input_bindings(
-        canvas, node_id, snapshot, runs, panel.get("input_bindings"), media, add, panel_id,
+        resolved, snapshot, panel.get("input_bindings"), media, add, panel_id,
         verify_files,
     )
     _check_text_events(panel.get("text_events", []), bindings_by_id, mode, add, panel_id)
@@ -291,6 +315,10 @@ def inspect_mv_panel(
         "song": song_context,
         "media_versions": [],
     }
+    if "visible_singing" in panel:
+        context["panel"]["visible_singing"] = panel["visible_singing"]
+    if song_reference:
+        context["panel"]["song_reference"] = song_reference
     if song_path and song_context:
         context["media_versions"].append(
             {"path": str(song_path), "sha256": song_context["sha256"], "scope_role": "song"}
@@ -382,21 +410,6 @@ def _song_source(
             media, asset, expected_sha, add, "mv_song_file_invalid",
             "当前选择的歌曲文件不存在、类型不符或摘要已变化", shot_id, verify_files,
         )
-        if verify_files and path:
-            try:
-                info = probe(path)
-                if (
-                    info.get("has_audio") is not True
-                    or info.get("width") is not None
-                    or info.get("duration_ms") != duration
-                ):
-                    add(
-                        "mv_song_duration_stale",
-                        "已有歌曲文件的FFprobe时长或音轨与Asset声明不一致",
-                        shot_id=shot_id,
-                    )
-            except (OSError, ValueError, RuntimeError) as exc:
-                add("mv_song_probe_failed", f"无法核实已有歌曲实际时长：{exc}", shot_id=shot_id)
         return {
             "node_id": node_id,
             "source_type": "asset",
@@ -505,10 +518,91 @@ def _valid_window(value: Any, add: Any, shot_id: str | None) -> tuple[int, int] 
     return start, end
 
 
+def _check_audio_duration(
+    path: Path, duration_ms: int, code: str, add: Any, shot_id: str | None,
+) -> None:
+    try:
+        info = probe(path)
+    except (OSError, ValueError, RuntimeError) as exc:
+        add("mv_song_probe_failed", f"无法核实歌曲或参考片段实际时长：{exc}", shot_id=shot_id)
+        return
+    if info.get("has_audio") is not True or info.get("width") is not None or info.get("duration_ms") != duration_ms:
+        add(code, f"{path.name} 的音轨或实测时长与声明的 {duration_ms} 毫秒不符", shot_id=shot_id)
+
+
+def _check_song_reference(
+    panel: Mapping[str, Any], snapshot: Mapping[str, Any], resolved: Sequence[Mapping[str, Any]],
+    song: Mapping[str, Any] | None, window: tuple[int, int] | None, media: Any,
+    add: Any, shot_id: str | None, verify_files: bool,
+) -> dict[str, Any] | None:
+    singing = panel.get("visible_singing", False)
+    if not isinstance(singing, bool):
+        add("mv_singing_invalid", "visible_singing 需明确为 true 或 false", shot_id=shot_id)
+        return None
+    ref = panel.get("song_reference")
+    if not singing and ref is None:
+        return None
+    if singing and snapshot.get("mode") != "r2v":
+        add("mv_singing_mode_invalid", "可见演唱或说唱需要 R2V 音频参考", shot_id=shot_id)
+        return None
+    audios = [item["asset"] for item in resolved if item["slot"] == "reference_audio"]
+    inputs = snapshot.get("inputs")
+    if not audios or not isinstance(inputs, Mapping) or inputs.get("reference_audios") != audios:
+        add("mv_song_audio_required", "歌曲参考需要实际 reference_audio 连线与同序快照输入", shot_id=shot_id)
+        return None
+    if not song or not window:
+        return None
+    duration_ms = window[1] - window[0]
+    parameters = snapshot.get("parameters")
+    duration = parameters.get("duration") if isinstance(parameters, Mapping) else None
+    if isinstance(duration, (int, float)) and duration != duration_ms / 1000:
+        add("mv_song_window_duration_mismatch", "歌曲参考窗口与 Panel 生成时长不一致", shot_id=shot_id)
+    digest = song["sha256"]
+    if ref is not None:
+        if not isinstance(ref, Mapping) or _valid_sha(ref.get("song_sha256")) != song["sha256"]:
+            add("mv_song_audio_version_stale", "歌曲参考未绑定当前采用音轨的 SHA-256", shot_id=shot_id)
+            return None
+        if _valid_window(ref.get("song_window_ms"), add, shot_id) != window:
+            add("mv_song_audio_window_stale", "参考片段的原歌起止位置与 Panel 窗口不一致", shot_id=shot_id)
+            return None
+        digest = _valid_sha(ref.get("sha256"))
+    if not digest or (digest == song["sha256"] and duration_ms != song["duration_ms"]):
+        add("mv_song_clip_required", "请用 song_reference 绑定该窗口实际裁片的摘要和来源", shot_id=shot_id)
+        return None
+
+    prompt = re.sub(r"<d>.*?(?:</d>|$)", "", snapshot.get("prompt") or "", flags=re.DOTALL)
+    missing_tag = None
+    for number, asset in enumerate(audios, start=1):
+        declared = _asset_sha(asset)
+        if declared and declared != digest:
+            continue
+        try:
+            path = _validate_media_path(media, asset, verify_files)
+            if verify_files and _file_sha(path) != digest:
+                continue
+            if not verify_files and not declared and not media.inputs_unchanged(
+                {"inputs": {"reference_audios": [{"path": str(path), "sha256": digest}]}}
+            ):
+                continue
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if snapshot.get("provider") == "comfy" and not re.search(rf"<Audio\s+{number}>", prompt):
+            missing_tag = f"<Audio {number}>"
+            continue
+        if verify_files and digest != song["sha256"]:
+            _check_audio_duration(path, duration_ms, "mv_song_audio_duration_stale", add, shot_id)
+        return {"song_sha256": song["sha256"], "sha256": digest, "audio_index": number - 1,
+                "song_window_ms": {"start": window[0], "end": window[1]}}
+    if missing_tag:
+        add("mv_song_audio_tag_missing", f"H3 提示词缺少歌曲实际槽位标签 {missing_tag}", shot_id=shot_id)
+    else:
+        add("mv_song_audio_stale", "实际参考音频与绑定的歌曲片段摘要不符或文件不可用", shot_id=shot_id)
+    return None
+
+
 def _image_input_bindings(
-    canvas: Mapping[str, Any], node_id: str, snapshot: Mapping[str, Any],
-    runs: Sequence[Mapping[str, Any]], value: Any, media: Any, add: Any,
-    shot_id: str | None, verify_files: bool,
+    resolved: Sequence[Mapping[str, Any]], snapshot: Mapping[str, Any],
+    value: Any, media: Any, add: Any, shot_id: str | None, verify_files: bool,
 ) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], list[str]]:
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes, bytearray)):
         add("mv_input_bindings_invalid", "input_bindings必须是数组；无图片输入时使用空数组", shot_id=shot_id)
@@ -537,12 +631,6 @@ def _image_input_bindings(
             add("mv_input_binding_duplicate", "同一实际图片输入不能重复登记", shot_id=shot_id)
             continue
         declared[key] = dict(item)
-
-    try:
-        resolved = resolve_input_bindings(canvas, node_id, runs)
-    except (ValueError, KeyError) as exc:
-        add("mv_input_resolution_failed", f"无法解析Panel图片输入：{exc}", shot_id=shot_id)
-        return {}, [], []
 
     snapshot_inputs = snapshot.get("inputs", {})
     snapshot_assets: dict[str, list[Mapping[str, Any]]] = {}
@@ -824,6 +912,19 @@ def _check_representative(
     ):
         add("mv_representative_inputs_stale", "代表片覆盖用途对应的参考图版本与当前Panel不一致", shot_id=shot_id)
     sample_snapshot = sample_run.get("snapshot")
+    frozen = sample_snapshot.get("production_context") if isinstance(sample_snapshot, Mapping) else None
+    if isinstance(frozen, Mapping):
+        frozen_song = frozen.get("song")
+        frozen_panel = frozen.get("panel")
+        if not isinstance(frozen_song, Mapping) or frozen_song.get("sha256") != value.get("song_sha256"):
+            add("mv_representative_song_stale", "代表片冻结的歌曲版本与采样证据不符", shot_id=shot_id)
+        frozen_window = _valid_window(
+            frozen_panel.get("song_window_ms") if isinstance(frozen_panel, Mapping) else None, add, shot_id,
+        )
+        if frozen_window and sample_window and (
+            sample_window[0] < frozen_window[0] or sample_window[1] > frozen_window[1]
+        ):
+            add("mv_representative_window_stale", "采样范围超出代表片冻结的原歌窗口", shot_id=shot_id)
     sample_inputs = sample_snapshot.get("inputs", {}) if isinstance(sample_snapshot, Mapping) else {}
     if not isinstance(sample_snapshot, Mapping) or sample_snapshot.get("mode") != mode:
         add("mv_representative_mode_stale", "代表片运行快照模式与当前Panel不一致", shot_id=shot_id)

@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 MEDIA_EXTENSIONS = {
     ".png": "image",

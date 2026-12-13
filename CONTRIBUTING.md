@@ -16,7 +16,7 @@ npm run build
 ```powershell
 ./.venv/Scripts/python.exe -m ruff check src tests
 ./.venv/Scripts/python.exe -m pyright
-./.venv/Scripts/python.exe scripts/validate_ai_config.py
+./.venv/Scripts/python.exe scripts/ci/validate_ai_config.py
 ./.venv/Scripts/python.exe -m pytest tests/ -v
 ```
 

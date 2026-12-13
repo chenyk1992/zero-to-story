@@ -1,53 +1,36 @@
 # H3 定稿提示词检查
 
-只在完整 H3 提示词已经保存到当前 Canvas 草稿、且准备确认生成前按需读取。本检查器读取当前版本，不修改提示词、Canvas、素材、蓝图或运行状态；它不是页面强制门禁，也不替代实际视频验收。
-
-## 适用范围
-
-检查器覆盖当前 Canvas 已支持的 T2VA、I2VA、FL2VA 和 R2V/Ref2VA。它核对 H3 字段顺序、基础模式首行、Shot 编号和切点、实际参考槽、`<d>` 标签、S 编号、reference retention，以及可用时的当前 Panel 蓝图和锁定对白。
-
-它只从当前快照判断机械事实。以下内容仍需创作者或实际验收处理：素材画面中的人物身份、空间与表演是否正确、人物和 `(Sx)` 的身份绑定、蓝图没有记录的准确切点、复杂跨镜/合唱/复用音频对白，以及最终画面和声音是否可用。
-
-检查器不验证固定人物描述是否覆盖所有出场人物。确认前调用方仍须按[人物覆盖核对](../../zero-to-story/references/creative-assets.md#人物与场景文本锚点)检查跨镜配角/旁观者、当前造型和图文对应；`passed` 不能替代该语义检查，也不能把仅文字控制的人物判为缺角色图。缺少适用描述先补主源与草稿，不增加用户逐镜审批。
+保存草稿后按需检查当前版本。调用方仍须核对[人物覆盖](../../zero-to-story/references/creative-assets.md#人物与场景文本锚点)、造型、动作、说话人与音轨归属；成片另做视听验收。
 
 当前格式依据见[基础格式](base-en.txt)和[全参考格式](ref-en.txt)。检查项的外部问题清单参考来自 [chenyk1992/manju-laoli-skill](https://github.com/chenyk1992/manju-laoli-skill) 固定版本 [`079df685f7cf2f0de635362bd359c233db38f9fe`](https://github.com/chenyk1992/manju-laoli-skill/tree/079df685f7cf2f0de635362bd359c233db38f9fe)；脚本按本项目 Canvas 契约独立实现，未移植其代码。
 
-## 检查方式分级（M / S / H）
-
-参考数量的硬上限仅对 `provider=comfy` 的当前本地 H3 生效；其他提供方的容量保留 `unverified`，由当前 capability 核对。槽位标签与实际输入的对应仍检查，不用本地配额替代其他后端契约。
-
-| 级 | 含义 | 谁做 | 例 |
-| --- | --- | --- | --- |
-| **M** 机器可判 | 结构、计数、集合、时序 | `h3_prompt_lint` / 蓝图预检 | 字段顺序、Shot 切点、槽位编号、对白逐字、CONT-* |
-| **S** 需语义判断 | 含义、身份、表演是否成立 | 调用方（Agent/导演） | 人物覆盖、说话人是否对脸、动作是否演得出 |
-| **H** 需人看/听 | 感官质量与采用决策 | 用户或指定审片人 | 脸是否像、口型、BGM 是否刺、最终 ACCEPT |
-
-**铁律：** 不得用 M 的证据冒充 S/H 已完成。`passed` 只代表 M 层无错且无相关 `unverified`。
-
 ## 调用时机与命令
 
-调用方先保存当前 Panel 的草稿，再使用其 Canvas ID、视频节点 ID 和刚读到的版本号运行：
+用[只读检查器](../scripts/validate_prompt.py)的 `--help` 查看参数。传入当前画布、节点与刚读到的版本；有蓝图时同时指定蓝图和 Panel。检查不授权生成。
 
-~~~powershell
-./.venv/Scripts/python.exe .agents/skills/h3-prompt-writing/scripts/validate_prompt.py `
-  --canvas-id CANVAS_ID --node-id NODE_ID --expected-version VERSION --json
-~~~
+## 可选人物绑定
 
-有现成 `creative_blueprint.json` 时，`--blueprint` 和 `--panel-id` 必须一起提供：
+已确定本次人物和素材对应关系时，可在当前 `generation.panel_plans[]` 增加 `h3_bindings`。下例中独立首帧的 `first_frame_guide_source` 为 `open`，画布普通图片依次为 B、A，A 先发声。`paths` 用蓝图素材键索引快照中原样的 `path`，`characters` 用人物 ID 索引，发声时与 `dialogue[].speaker` 一致。只填已确定的项，纯文字发声可只填 `speaker`。
 
-~~~powershell
-./.venv/Scripts/python.exe .agents/skills/h3-prompt-writing/scripts/validate_prompt.py `
-  --canvas-id CANVAS_ID --node-id NODE_ID --expected-version VERSION `
-  --blueprint path/to/creative_blueprint.json --panel-id P001 --json
-~~~
+```json
+{
+  "h3_bindings": {
+    "paths": {"open": "open.png", "a": "a.png", "b": "b.png", "mix": "mix.wav"},
+    "characters": {
+      "A": {"subject": 2, "speaker": "S1", "picture": "a", "audio": "mix"},
+      "B": {"subject": 1, "speaker": "S2", "picture": "b", "audio": "mix"}
+    }
+  }
+}
+```
 
-可选 `--project` 指定项目根目录，`--url` 指定已经运行的 Canvas 服务。脚本只发送 `GET` 请求；服务离线时报告缺口，不会调用 `ensure_server`、启动服务、冻结输入、确认生成或重试。检查依据中的 `canvas_version`、`input_digest` 和可选 `blueprint_digest` 用于标识本次读取，不是授权或锁。
+检查器按快照的实际图片、音频列表分别编号。独立首帧另查 `first_frame`，同图兼作普通参考时核对 `reference_keys`。上例中 `<Subject 2> is the singer in <Picture 2>.` 对应 A，`<Audio 1> is the mix for <Subject 2> (S1) and <Subject 1> (S2).` 声明共用音频。每个 Subject 和 S 编号只绑定一个人物。
+
+按 Shot 内 `dialogue_ids` 顺序逐字比对 `<d>` 正文和标点，再核对该镜开始或上一句结束至本句之前的发声编号。已绑定的发声与唯一编号冲突、整镜缺少所需编号、要求的输入槽为空会报错。旧蓝图缺绑定、路径缺失或重复、定义归属不唯一、同镜多句共用编号且逐句归属不明、多声部和混音实际声源保留 `unverified`。不按文件名、人物外观或歌词内容猜测归属。
 
 ## 混合叙事与后期对白范围
 
-默认逐字比较当前 Panel 蓝图中的全部对白。主源已明确将某句旁白/对白交后期发声时，保留完整蓝图和原文，通过可重复的 `--post-dialogue-id D001` 给检查器提供本次后期句 ID；须与 `--blueprint`、`--panel-id` 一起使用。纯函数对应 `post_dialogue_ids=["D001"]`。检查器只从 H3 应生成的集合中排除这些句，未知/其他 Panel 的 ID、生成台词缺失或被改、后期句又进入生成提示词仍报错。
-
-返回结果记录这份范围，并将实际音轨/窗口/后期完成情况保留为 `unverified`；调用方须按当前主源核对责任，不能用排除列表免除锁定原文、实际听审或声音交付。此参数不写进 H3 提示词、蓝图或 Canvas provider options。离线设计可以直接检查本地文字与已知输入；缺少真实参考时保留缺口，不称为定稿或调用在线检查命令。
+仅为明确交后期发声的句子传入 `--post-dialogue-id`，保留主源原文。按实际音轨验收；不要把排除列表写入提示词或提供方选项。
 
 ## 结果解释
 

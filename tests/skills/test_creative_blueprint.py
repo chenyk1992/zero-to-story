@@ -220,6 +220,78 @@ def test_valid_v2_blueprint_passes_without_production_schedule() -> None:
     assert MODULE.validate_blueprint(blueprint) == []
 
 
+@pytest.mark.parametrize('field', ['dialogue_ids', 'coverage_ids'])
+@pytest.mark.parametrize('invalid', [None, 1, [{}]])
+def test_invalid_shot_references_report_field_errors(field: str, invalid: object) -> None:
+    draft = _valid_blueprint()
+    draft['generation']['shots'][0][field] = invalid
+    assert any(field in issue.path and issue.severity == 'error'
+               for issue in MODULE.validate_blueprint(draft))
+
+
+def test_no_dialogue_requires_empty_ids_and_allows_silent_shots() -> None:
+    draft = _valid_blueprint()
+    draft['dialogue'].pop()
+    draft['generation']['shots'][1]['dialogue_ids'] = []
+    assert MODULE.validate_blueprint(draft) == []
+
+
+@pytest.mark.parametrize('ids', [['missing'], ['D002'], [], ['D003', 'D001']])
+def test_shot_dialogue_ids_follow_source_order(ids: list[str]) -> None:
+    draft = _valid_blueprint()
+    if len(ids) == 2:
+        draft['dialogue'][1]['order'] = 3
+        draft['dialogue'].insert(1, dict(draft['dialogue'][0], id='D003', order=2, text='Now.'))
+    draft['generation']['shots'][0]['dialogue_ids'] = ids
+    assert any(item.path.endswith('.dialogue_ids') and item.severity == 'error'
+               for item in MODULE.validate_blueprint(draft))
+
+
+@pytest.mark.parametrize('duration', [10**500, float('inf'), float('nan')])
+def test_nonfinite_duration_reports_an_issue(duration: float) -> None:
+    draft = _valid_blueprint()
+    draft['project']['target_duration_s'] = duration
+    draft['panels'][0]['duration_s'] = duration
+    errors = {item.path for item in MODULE.validate_blueprint(draft) if item.severity == 'error'}
+    assert {'project.target_duration_s', 'panels[0].duration_s'} <= errors
+
+
+def test_distributed_blueprint_is_consistent_and_requires_all_template_values() -> None:
+    template = SCRIPT_PATH.parents[1] / "assets/creative_blueprint.v2.template.json"
+    draft = json.loads(template.read_bytes())
+    problems = {item.path for item in MODULE.validate_blueprint(draft) if item.severity == 'error'}
+    assert {
+        'scenes[0].cast[0]', 'coverage[0].source_refs[0]', 'generation.shots[0].actions[0]',
+        'generation.shots[0].camera_moves[0]', 'generation.shots[0].critical_characters[0]',
+        'generation.shots[0].state_before', 'panels[0].exit_state',
+    } <= problems
+
+    def fill(value: Any) -> Any:
+        if isinstance(value, list):
+            return [fill(item) for item in value]
+        if isinstance(value, dict):
+            return {fill(key): fill(item) for key, item in value.items()}
+        if isinstance(value, str) and value.startswith('[') and value.endswith(']'):
+            return value[1:-1]
+        return value
+
+    document = fill(draft)
+    document['dialogue'][0]['speaker'] = document['scenes'][0]['cast'][0]
+    document['coverage'][0]['source_refs'] = ['[00:01.200]']
+    assert MODULE.validate_blueprint(document) == []
+
+
+@pytest.mark.parametrize("state", [
+    {"[状态键]": "开"}, {"门": "[进入时可见状态]"}, {"门": {"位置": "[事件前状态]"}},
+    {"门": "[镜头开始状态]"}, {"门": "[镜头结束状态]"},
+])
+def test_unfilled_state_is_rejected_even_without_continuity_mismatch(state: dict[str, Any]) -> None:
+    blueprint = _valid_blueprint()
+    blueprint['coverage'][0]['before_state'] = state
+    assert any(issue.path == 'coverage[0].before_state' and issue.severity == 'error'
+               for issue in MODULE.validate_blueprint(blueprint))
+
+
 def test_v1_blueprint_is_rejected_without_compatibility_path() -> None:
     blueprint = _valid_blueprint()
     blueprint["schema"] = "zero-to-story.creative-blueprint.v1"

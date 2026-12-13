@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from lfo.canvas.capabilities import CapabilityCatalog
-from lfo.comfy import h3_image
+from lfo.comfy.models import h3_image
 
 
 def snapshot(tmp_path, mode, count):

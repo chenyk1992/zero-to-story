@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from lfo.media._ffmpeg import probe
+from lfo.io.ffmpeg import probe
 from lfo.media.audio import AudioMixer, AudioMixRequest, AudioTrack
 from lfo.media.subtitles import SubtitleCue, SubtitleRenderer
 from lfo.media.timeline import ClipSegment, TimelineAssembler, TimelineSpec

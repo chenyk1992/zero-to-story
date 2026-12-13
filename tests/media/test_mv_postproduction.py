@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from lfo.media._ffmpeg import run_command
+from lfo.io.ffmpeg import run_command
 from lfo.media.audio import (
     AudioMixer,
     AudioMixRequest,

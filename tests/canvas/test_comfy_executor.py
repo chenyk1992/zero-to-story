@@ -303,7 +303,7 @@ def test_materialize_video_copies_absolute_provider_output(tmp_path: pathlib.Pat
 def test_project_probe_uses_lfo_ffprobe_override(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from lfo.media import _ffmpeg
+    from lfo.io import ffmpeg
 
     video = tmp_path / "generated.mp4"
     video.write_bytes(b"video bytes")
@@ -327,7 +327,7 @@ def test_project_probe_uses_lfo_ffprobe_override(
         return subprocess.CompletedProcess(command, 0, json.dumps(payload), "")
 
     monkeypatch.setenv("LFO_FFPROBE", str(configured))
-    monkeypatch.setattr(_ffmpeg, "run_command", fake_run)
+    monkeypatch.setattr(ffmpeg, "run_command", fake_run)
 
     metadata = executor.validate_video_output(video)
 
@@ -337,7 +337,7 @@ def test_project_probe_uses_lfo_ffprobe_override(
 def test_explicit_ffprobe_bin_takes_priority_over_environment(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from lfo.media import _ffmpeg
+    from lfo.io import ffmpeg
 
     video = tmp_path / "generated.mp4"
     video.write_bytes(b"video bytes")
@@ -349,9 +349,9 @@ def test_explicit_ffprobe_bin_takes_priority_over_environment(
         return subprocess.CompletedProcess(command, 0, json.dumps(payload), "")
 
     monkeypatch.setenv("LFO_FFPROBE", str(tmp_path / "configured-ffprobe.exe"))
-    monkeypatch.setattr(_ffmpeg, "run_command", fake_run)
+    monkeypatch.setattr(ffmpeg, "run_command", fake_run)
 
-    _ffmpeg.probe(video, ffprobe_bin="explicit-ffprobe")
+    ffmpeg.probe(video, ffprobe_bin="explicit-ffprobe")
 
     assert seen["command"][0] == "explicit-ffprobe"
 
@@ -562,3 +562,77 @@ def test_capability_exposes_only_supported_h3_profiles() -> None:
     ]
     assert not any(key.startswith("vdn") for key in field_keys)
 
+
+
+def test_video_executor_matches_catalog() -> None:
+    spec = json.loads((SKILL_ROOT / "capability.json").read_bytes())
+    assert executor.MODES == {mode["id"] for mode in spec["modes"]} == set(spec["input_rules"])
+    assert spec["input_rules"]["r2v"]["max_counts"] == {
+        f"reference_{kind}s": count for kind, count in executor.REFERENCE_LIMITS.items()
+    }
+    fields = {field["key"]: field for field in spec["fields"]}
+    for key, accepted in (("aspect_ratio", executor.ASPECT_LABELS), ("sampler_profile", executor.PROFILES)):
+        assert {option["value"] for option in fields[key]["options"]} == set(accepted)
+
+
+@pytest.mark.parametrize(
+    ("enabled", "video_count", "first_frame", "valid"),
+    [
+        (True, 0, False, False),
+        (True, 1, True, False),
+        (True, 1, False, True),
+        (True, 2, False, True),
+        (False, 1, True, True),
+        (False, 0, True, True),
+    ],
+)
+def test_video_prefix_contract_before_upload(tmp_path, enabled, video_count, first_frame, valid):
+    from lfo.contracts.input_contract import validate_input_contract
+
+    cap = json.loads((SKILL_ROOT / "capability.json").read_bytes())
+    value = _snapshot(tmp_path, "r2v")
+    value["parameters"]["frame_zero_video_guide"] = enabled
+    value["inputs"]["reference_videos"] = [
+        _asset(tmp_path, f"video{i}.mp4", "video") for i in range(video_count)
+    ]
+    if first_frame:
+        value["inputs"]["first_frame"] = _asset(tmp_path, "first.png", "image")
+    if not valid:
+        with pytest.raises(ValueError, match="frame_zero_video_guide"):
+            validate_input_contract(value, cap)
+        with pytest.raises(executor.ExecutorError, match="frame_zero_video_guide"):
+            executor.normalize_snapshot(value)
+        return
+    validate_input_contract(value, cap)
+    normalized = executor.normalize_snapshot(value)
+    assert len(normalized["reference_videos"]) == video_count
+    assert bool(normalized["first_frame"]) == first_frame
+
+
+@pytest.mark.parametrize("mode", sorted(executor.MODES))
+@pytest.mark.parametrize("profile", sorted(executor.PROFILES))
+def test_offline_model_inventory_matches_selected_template(tmp_path, mode, profile):
+    workflow = executor._load_template(mode, profile)
+    outputs = _nodes(workflow, "SaveVideo")
+    assert len(outputs) == 1
+    source, port = outputs[0]["inputs"]["video"]
+    assert port == 0 and workflow[source]["class_type"] == "CreateVideo"
+    expected = {
+        value
+        for node in workflow.values()
+        for value in node["inputs"].values()
+        if isinstance(value, str) and value.endswith(".safetensors")
+    }
+    script = SKILL_ROOT.parents[2] / "scripts/tools/list_h3_models.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--profile", profile, "--mode", mode],
+        cwd=tmp_path, capture_output=True, text=True, check=True,
+    )
+    paths = result.stdout.splitlines()
+    assert paths == sorted(set(paths))
+    assert {pathlib.Path(path).name for path in paths} == expected
+    folders = {pathlib.Path(path).parent.name for path in paths}
+    assert folders == {"diffusion_models", "text_encoders", "vae"} | (
+        set() if profile == "native" else {"loras"}
+    )
+    assert not list(tmp_path.iterdir())

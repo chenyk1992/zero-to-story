@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 
 def _image_graph(asset: Path | None = None) -> dict[str, object]:

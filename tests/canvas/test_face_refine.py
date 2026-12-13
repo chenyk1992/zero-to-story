@@ -1,24 +1,24 @@
 from __future__ import annotations
 
-import json
 import os
 import shutil
 from pathlib import Path
 
 import pytest
 
-from lfo.canvas.input_contract import validate_input_contract
 from lfo.comfy import transport
-from lfo.comfy.face_refine import (
-    CAPABILITY,
+from lfo.comfy.models.face_refine import (
+    SKILL_ROOT,
     collect_outputs,
     execute,
     prepare_workflow,
     resolve_refine_window,
 )
+from lfo.comfy.models.upscale import probe_video
 from lfo.comfy.transport import OutputRef
-from lfo.comfy.upscale import probe_video
-from lfo.media._ffmpeg import run_command
+from lfo.contracts.capabilities import read_skill_capability
+from lfo.contracts.input_contract import validate_input_contract
+from lfo.io.ffmpeg import run_command
 
 ANCHOR = {"anchor_frame": 8, "left_x": 299, "right_x": 480, "anchor_y": 560}
 SOLO_ANCHOR = {"anchor_frame": 8, "face_x": 320, "face_y": 420}
@@ -67,7 +67,7 @@ def test_solo_tracks_single_subject_and_stitches_once():
 
 
 def test_duet_and_solo_input_contracts():
-    cap = json.loads(CAPABILITY.read_text(encoding="utf-8"))
+    cap = read_skill_capability(SKILL_ROOT)
     duet_snapshot = {"mode": "duet", "parameters": ANCHOR, "inputs": {
         "reference_videos": [{"path": "source.mp4"}],
         "reference_images": [{"path": "left.png"}, {"path": "right.png"}],
@@ -203,11 +203,11 @@ def test_execute_solo_windowed_long_shot_splices_back_with_audio(tmp_path: Path,
         )
 
     monkeypatch.setenv("LFO_VIDEO_STATE", str(tmp_path / "video_state"))
-    monkeypatch.setattr("lfo.comfy.face_refine.transport.ready_session", lambda _cfg: FakeSession())
-    monkeypatch.setattr("lfo.comfy.face_refine.transport.upload_input", fake_upload)
-    monkeypatch.setattr("lfo.comfy.face_refine.transport.preflight_workflow", lambda *_args: None)
-    monkeypatch.setattr("lfo.comfy.face_refine.transport.run_workflow", fake_run)
-    monkeypatch.setattr("lfo.comfy.face_refine.emit", lambda *_args: None)
+    monkeypatch.setattr("lfo.comfy.models.face_refine.transport.ready_session", lambda _cfg: FakeSession())
+    monkeypatch.setattr("lfo.comfy.models.face_refine.transport.upload_input", fake_upload)
+    monkeypatch.setattr("lfo.comfy.models.face_refine.transport.preflight_workflow", lambda *_args: None)
+    monkeypatch.setattr("lfo.comfy.models.face_refine.transport.run_workflow", fake_run)
+    monkeypatch.setattr("lfo.comfy.models.face_refine.emit", lambda *_args: None)
 
     out_dir = tmp_path / "out"
     req_id = "req-solo-window"
@@ -256,7 +256,7 @@ def test_execute_solo_windowed_long_shot_splices_back_with_audio(tmp_path: Path,
             ),
         )
 
-    monkeypatch.setattr("lfo.comfy.face_refine.transport.run_workflow", fake_run_exact)
+    monkeypatch.setattr("lfo.comfy.models.face_refine.transport.run_workflow", fake_run_exact)
     result = execute(snapshot, out_dir, transport.RuntimeConfig(base_url="http://127.0.0.1:8188"))
     assert result["status"] == "succeeded"
     assert uploads[0].name == "window-input.mp4"

@@ -92,8 +92,7 @@
 音频区间：{audio_range}。
 参考分镜图顺序：{SH01} → {SH02} → {SH03}。必须严格按照这个顺序推进画面，不要跳过、乱序或只停留在第一张图。
 
-时间映射：
-- {sentence_time}：口播“{sentence}”对应 {storyboard_images}，在 {target_switch_time} 触发 {visual_action}。
+逐句填写时间映射
 - {sentence_time}：口播“{sentence}”对应 {storyboard_images}，在 {target_switch_time} 触发 {visual_action}。
 
 画面从第一张分镜的构图开始，保持已确认的 MG 视觉系统、文字内容、配色、图标、卡片和布局。根据时间映射表推进画面：关键词出现时做文字强调，数据出现时做图表生长，因果或流程内容用箭头/线条/卡片转场，抽象概念用对应 MG 图形隐喻。每一次画面切换都服务于口播语义。

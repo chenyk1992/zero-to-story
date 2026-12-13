@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from lfo.comfy.singing import main
+from lfo.comfy.models.singing import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -24,6 +24,9 @@ dev = [
     "pyright>=1.1",
     "PyYAML>=6.0",
 ]
+site = [
+    "mkdocs>=1.6,<2",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -63,6 +66,8 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "src/lfo/canvas/**" = ["RUF001"]  # Chinese user-interface messages.
+"src/lfo/contracts/**" = ["RUF001"]  # Chinese user-interface messages.
+"src/lfo/runtime/**" = ["RUF001"]  # Chinese user-interface messages.
 "tests/**" = ["E501", "SIM", "RUF059", "F841", "B007", "B017", "RUF001", "E402", "F811", "B905", "RUF043"]
 "**/__init__.py" = ["F401", "RUF022"]
 

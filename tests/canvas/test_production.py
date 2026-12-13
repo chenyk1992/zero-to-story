@@ -10,7 +10,7 @@ import pytest
 
 from lfo.canvas.graph import CanvasError, resolve_snapshot
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 
 @pytest.fixture
@@ -342,7 +342,7 @@ def test_complete_video_requires_readable_media_before_copying(production, tmp_p
     service, _ = production
     canvas, run = video_run(service)
     monkeypatch.setattr(
-        "lfo.canvas.service.probe",
+        "lfo.canvas.service.outputs.probe",
         lambda _path: {"duration_ms": 0, "width": 1920, "height": 1080, "codec": "h264"},
     )
     output = tmp_path / "bad.mp4"
@@ -366,7 +366,7 @@ def test_reconcile_video_probe_failure_preserves_recovery(
     recovery = service.store.claim_recovery(run["id"], "检查原提供方结果")
     if probe_failure == "malformed":
         monkeypatch.setattr(
-            "lfo.canvas.service.probe",
+            "lfo.canvas.service.outputs.probe",
             lambda _path: {"duration_ms": 0, "width": None, "height": None, "codec": None},
         )
     else:
@@ -374,7 +374,7 @@ def test_reconcile_video_probe_failure_preserves_recovery(
         def missing_probe(_path):
             raise RuntimeError("ffprobe missing")
 
-        monkeypatch.setattr("lfo.canvas.service.probe", missing_probe)
+        monkeypatch.setattr("lfo.canvas.service.outputs.probe", missing_probe)
     output = tmp_path / "late.mp4"
     output.write_bytes(b"not a video")
     proof = {

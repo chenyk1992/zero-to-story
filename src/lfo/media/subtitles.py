@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
-from lfo.media._ffmpeg import MediaCommandError, atomic_replace, run_command
+from lfo.io.ffmpeg import MediaCommandError, atomic_replace, run_command
 
 _SRT_TIME = re.compile(r"^(\d{2,}):(\d{2}):(\d{2}),(\d{3}) --> (\d{2,}):(\d{2}):(\d{2}),(\d{3})$")
 _VTT_TIME = re.compile(

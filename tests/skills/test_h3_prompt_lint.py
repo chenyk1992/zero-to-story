@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -699,3 +700,33 @@ def test_nonlocal_provider_does_not_inherit_comfy_reference_quota() -> None:
     result = MODULE.lint_snapshot(snapshot)
     assert not any("最多 9 个实际输入" in finding.message for finding in result.findings)
     assert any("非本地 Comfy" in item for item in result.unverified)
+
+
+def test_lint_quotas_follow_video_catalog() -> None:
+    spec = json.loads((SCRIPT_PATH.parents[2] / "comfy-video-executor/capability.json").read_bytes())
+    limits = spec["input_rules"]["r2v"]["max_counts"]
+    assert MODULE.MAX_REFERENCE_SLOTS == {
+        "Picture": limits["reference_images"],
+        "Video": limits["reference_videos"],
+        "Audio": limits["reference_audios"],
+    }
+
+
+def test_first_frame_does_not_consume_a_duet_picture_slot() -> None:
+    inputs = r2v_inputs(include_first_frame=True)
+    inputs["reference_images"] = [{"path": "ben.png"}, {"path": "ada.png"}]
+    inputs["reference_audios"] = [{"path": "mix.wav"}]
+    prompt = R2V.replace("woman in <Picture 1>", "woman in <Picture 2>").replace(
+        "Quiet room tone.", "Follow <Audio 1>."
+    )
+    snapshot = make_snapshot(prompt, "r2v", inputs=inputs)
+    assert not [f for f in MODULE.lint_snapshot(snapshot).findings if f.code == "H3-REF"]
+    for wrong in ("<Picture 1>", "<Picture 3>"):
+        snapshot["prompt"] = prompt.replace("<Picture 2>", wrong)
+        result = MODULE.lint_snapshot(snapshot)
+        assert any("<Picture 2>" in f.message and f.severity == "warning" for f in result.findings)
+        assert bool(errors(result, "H3-REF")) == (wrong == "<Picture 3>")
+    snapshot["prompt"] = prompt.replace("<Audio 1>", "the track")
+    assert any("<Audio 1>" in f.message for f in MODULE.lint_snapshot(snapshot).findings)
+    snapshot["parameters"]["frame_zero_video_guide"] = True
+    assert not any("<Audio 1>" in f.message for f in MODULE.lint_snapshot(snapshot).findings)

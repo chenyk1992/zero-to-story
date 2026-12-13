@@ -146,7 +146,7 @@ Canvas 文档引用整体方向的当前主源与版本，视频节点保存当�
 | 主源投影/资料 | document、related，不参与模型输入 |
 | 运行/采用 | Canvas请求/快照/review；计划只引用 |
 
-本地H3：t2v无媒体；i2v仅first_frame；fl2v实际首图＋实际目标尾图；r2v至少一种实际参考，可另带first_frame，无last_frame，最多9图/3视频/3音频。R2V目标海报不保证精确结束。参考边单数reference_image/video/audio，快照列表复数。普通R2V关闭或省略frame_zero_video_guide，首帧引导另核对。
+按[本地 H3 契约](../../comfy-video-executor/capability.json)核对模式、槽位及引导冲突。R2V 目标海报不保证精确结束。参考边用单数 reference_image/video/audio，快照列表用复数。普通视频参考不作时序前缀。
 
 当前能力0.2～15秒、24fps；影视/Presenter的4～15是其创作契约。不可中断30秒单次/仅尾帧模式等超能力要求说明差异，不静默拆镜或改提供方。可见歌曲表演使用采用歌同窗口reference_audio与本地R2V；普通对白/背景歌/无张口镜头不机械套用。
 

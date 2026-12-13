@@ -9,7 +9,7 @@ import pytest
 from lfo.canvas.capabilities import CapabilityCatalog
 from lfo.canvas.graph import CanvasError
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 
 def test_runtime_image_limit_can_reduce_concurrency_without_changing_provider(

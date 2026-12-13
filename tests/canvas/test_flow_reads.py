@@ -8,7 +8,7 @@ import pytest
 
 from lfo.canvas.continuation import build_continuation_summary
 from lfo.canvas.service import CanvasService
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.settings import CanvasSettings
 
 PROJECT = Path(__file__).resolve().parents[2]
 

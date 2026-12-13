@@ -1,18 +1,12 @@
 ---
 name: comfy-yue2-executor
-description: 由 Canvas worker 执行已确认的本地 YuE2 旋律翻唱快照，通过 SheetSage2 提取旋律并回填真实 FLAC。用于执行适配和诊断，不编写歌词，不从对话另行提交。
+description: 仅供 Canvas worker 执行或诊断本地 YuE2 旋律翻唱和 SheetSage2 旋律提取。
 ---
 
 # 本地 YuE2 旋律翻唱
 
-遵守[共享生产规则](../../../guides/ai-system-prompt.md)。`audio` 节点选择 `comfy-yue2-music` / `yue2-3b` / `cover`，由画布 worker 启动 `scripts/execute.py`。使用官方本地 Comfy MCP、共享资源与机器锁，冻结输入后单次提交，监控原任务并回填 FLAC；失败或未知不自动重提。
+[输入契约](capability.json) · [画布执行与恢复](../../../guides/ai-system-prompt.md#唯一执行入口)
 
-一份参考歌曲接 `reference_audios`，音乐风格放 `prompt`，实际匹配歌词放 `options["comfy-yue2-music"].lyrics`。最长时长是生成上限；不得把角色名或编曲说明当作歌词。模型须预先准备：`checkpoints/yue2_3b_int8_convrot.safetensors` 和 `audio_encoders/sheetsage2_bf16.safetensors`。adapter 不下载安装或替换模型。
+按实际参考歌曲匹配歌词，不将角色名或编曲说明混入歌词。通过原任务 ABC 预览核对旋律。音色、伴奏另行处理；风格描述无法锁定歌手身份、人数、精确时长或逐词同步。听审前保持 INCONCLUSIVE，后续 MV 沿用实际采用音轨的时间轴。
 
-本能力按本机原生 Music Cover 工作流执行：参考音频 → SheetSage2 melody ABC → YuE2GenerateMusic → 音频扩散与解码。参考传递自动识别的旋律；歌手音色和原伴奏另行处理。生成后的原任务预览可核对 ABC 识别与翻唱旋律。
-
-风格中的独唱、合唱或女团描述是软条件，不支持固定歌手身份、音色克隆、指定人数的独立干声、精确长度或逐词对齐保证。实际结果保留 `INCONCLUSIVE` 听审状态；不能用技术成功证明五人可辨或口型同步。后续 MV 必须从实际采用音频重新建立时间轴。
-
-当前 Comfy-Org YuE2 权重采用 CC BY-NC 4.0；本地非商用试听应符合用户已确认的用途，商用需另行核实许可。原生参考：[Comfy-Org YuE2](https://huggingface.co/Comfy-Org/YuE2)、[官方翻唱说明](https://github.com/multimodal-art-projection/YuE/blob/main/docs/covers.md)。
-
-多人项目的完整候选与轮唱混音由 [music-video-creator](../music-video-creator/references/multi-singer-workflow.md)规划：每份完整翻唱保留独立真实 run，不用短片拼成伪完整翻唱。执行器不绑定角色或保证 N 人；来源中选用的乐句与最终混剪分别听审，后期沿用原曲伴奏和时间轴。
+[Comfy-Org YuE2 权重](https://huggingface.co/Comfy-Org/YuE2)采用 CC BY-NC 4.0，商用另核实许可。[多人轮唱](../music-video-creator/references/multi-singer-workflow.md)保留每份完整候选的真实 run，不拼接伪完整候选。来源乐句和最终混剪分别听审，沿用原曲伴奏。见[官方说明](https://github.com/multimodal-art-projection/YuE/blob/main/docs/covers.md)。

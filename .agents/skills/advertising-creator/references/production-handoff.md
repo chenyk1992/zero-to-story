@@ -28,7 +28,7 @@
 
 每Panel是独立生成段，无六Beat要求。交给[H3](../../h3-prompt-writing/SKILL.md)的事实包括目的、Shot/切点、动作/起止状态、身份/产品、逐字对白/说话人/语言、文字表、声音/静默窗、素材用途、规格、后期与关键验收。时装动态涉及衣料响应时，在该Shot动作描述中区分资料支持的材质事实与已采用的运动意图；不要求精确布料仿真。
 
-真实素材→实际端口→解析零基槽位→H3一基标签依次核对。商品不固定Picture1，规划九格不自动传入，related只资料。本地H3（provider=comfy）中t2v无媒体；i2v仅first_frame；fl2v实际首尾图；r2v至少一种参考、可另首帧、无尾帧、最多9图/3视频/3音频。普通本地r2v frame_zero_video_guide关闭/省略，不能把源片默认作为前缀。用户选择其他已接入提供方时，模式和参考容量按其当前capability核对，不套用上述本地数值。
+按真实素材、端口、零基槽位和一基标签核对。商品不固定为 Picture 1，规划九格不自动传入，related 只作资料。普通参考不作为时序前缀。模式与容量按[本地 H3 契约](../../comfy-video-executor/capability.json)或用户所选提供方的当前声明核对。
 
 本地 H3 当前支持 0.2～15 秒、24fps；短插镜按可读性与实际能力安排，影视的 4 秒下限不套用广告。provider/model/mode、duration/aspect_ratio/megapixels 及 options 中的 sampler_profile/steps 沿用广告主责按[共享规格规则](../../../../guides/ai-system-prompt.md#制作规格与判断依据)记录的值与依据，并按当前 capability 核对组合。若用户目标与可用模式或长度不匹配，回主责确定可执行的拍法。
 

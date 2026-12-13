@@ -14,7 +14,7 @@ import math
 import re
 import sys
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -42,6 +42,24 @@ STORYBOARD_LAYOUT_RE = re.compile(
 PLACEHOLDER_MARKERS = ("[填写", "[项目", "[原文", "TODO", "TBD", "待填写")
 
 JsonObject = dict[str, Any]
+
+
+def _strings(value: object) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value.strip()
+    elif isinstance(value, Mapping):
+        for key, child in value.items():
+            yield from _strings(key)
+            yield from _strings(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _strings(child)
+
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "assets/creative_blueprint.v2.template.json"
+TEMPLATE_PLACEHOLDERS = frozenset(
+    text for text in _strings(json.loads(TEMPLATE.read_bytes())) if text.startswith("[") and text.endswith("]")
+) | {"[镜头开始状态]", "[镜头结束状态]"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,7 +93,12 @@ def _is_placeholder(value: str) -> bool:
 
 
 def _is_number(value: object) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool)
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def _is_positive_int(value: object) -> bool:
@@ -185,6 +208,8 @@ def _require_state(
     if not _state(value):
         issues.append(Issue(f"{path}.{field}", "must be a non-empty state object"))
         return None
+    if any(text in TEMPLATE_PLACEHOLDERS for text in _strings(value)):
+        issues.append(Issue(f"{path}.{field}", "state contains an unfilled template key or value"))
     return value
 
 
@@ -199,6 +224,8 @@ def _unique_texts(
         if not _is_nonempty_text(value):
             issues.append(Issue(f"{path}[{index}]", "must be non-empty text"))
             continue
+        if value.strip() in TEMPLATE_PLACEHOLDERS:
+            issues.append(Issue(f"{path}[{index}]", "must be filled before preflight"))
         result.append(value)
     duplicates = sorted(item for item, count in Counter(result).items() if count > 1)
     if duplicates:
@@ -207,12 +234,15 @@ def _unique_texts(
 
 
 def _compare_ids(
-    actual: Sequence[Any],
+    actual: object,
     expected: Sequence[str],
     *,
     path: str,
     issues: list[Issue],
 ) -> None:
+    if not isinstance(actual, list):
+        issues.append(Issue(path, "must be an array"))
+        return
     actual_ids = _unique_texts(actual, path=path, issues=issues)
     if actual_ids != list(expected):
         issues.append(
@@ -402,7 +432,6 @@ def _validate_generation(
         if unknown_coverage:
             issues.append(Issue(f"{path}.coverage_ids", f"unknown coverage: {', '.join(unknown_coverage)}"))
         dialogue = _require_list(shot, "dialogue_ids", path, issues, allow_empty=True)
-        _unique_texts(dialogue, path=f"{path}.dialogue_ids", issues=issues)
         critical_characters = _require_list(shot, "critical_characters", path, issues, allow_empty=True)
         character_ids = _unique_texts(
             critical_characters,
@@ -881,18 +910,22 @@ def _validate_dialogue(
                     )
                 previous_shot_order = shot_order
 
-    dialogue_by_shot: defaultdict[str, list[int]] = defaultdict(list)
+    dialogue_by_shot: defaultdict[str, list[str]] = defaultdict(list)
     for line in ordered:
         shot_id = line.get("shot_id")
-        order = line.get("order")
-        if isinstance(shot_id, str) and isinstance(order, int):
-            dialogue_by_shot[shot_id].append(order)
-    for shot_id, orders in dialogue_by_shot.items():
-        if orders != sorted(orders):
-            issues.append(Issue(f"dialogue[{shot_id}]", "dialogue order regresses inside a shot"))
+        line_id = line.get("id")
+        if isinstance(shot_id, str) and isinstance(line_id, str):
+            dialogue_by_shot[shot_id].append(line_id)
+    for shot_id, shot in shot_by_id.items():
+        _compare_ids(
+            actual=shot.get("dialogue_ids"),
+            expected=dialogue_by_shot[shot_id],
+            path=f"generation.shots[{shot_id}].dialogue_ids",
+            issues=issues,
+        )
 
 
-# Measured from project accepted audio (013bb0cc inspection, 8 clips): ~2.89–3.98 chars/s.
+# Measured from project accepted audio (013bb0cc inspection, 8 clips): ~2.89-3.98 chars/s.
 # Feasibility bounds only — not a speaking-rate prescription.
 DIALOGUE_CHARS_PER_SEC_WARN = 5.5
 DIALOGUE_CHARS_PER_SEC_HIGH = 7.0
@@ -1102,10 +1135,15 @@ def _validate_links_and_continuity(
             continue
         path = f"generation.shots[{shot_id}]"
         shot_coverage = shot.get("coverage_ids", [])
-        for coverage_id in shot_coverage if isinstance(shot_coverage, list) else []:
-            if coverage_id not in coverage_by_id:
+        if not isinstance(shot_coverage, list):
+            continue
+        valid_coverage = []
+        for coverage_id in shot_coverage:
+            if not isinstance(coverage_id, str) or coverage_id not in coverage_by_id:
                 continue
             item = coverage_by_id[coverage_id]
+            if _is_positive_int(item.get("order")):
+                valid_coverage.append(item)
             if item.get("shot_id") != shot_id:
                 issues.append(
                     Issue(
@@ -1113,14 +1151,9 @@ def _validate_links_and_continuity(
                         f"coverage {coverage_id!r} must point back to shot {shot_id!r}",
                     )
                 )
-        valid_coverage = [
-            coverage_by_id[coverage_id]
-            for coverage_id in shot_coverage
-            if coverage_id in coverage_by_id
-        ]
-        valid_coverage.sort(key=lambda item: item.get("order", 0))
-        listed_orders = [coverage_by_id[item].get("order") for item in shot_coverage if item in coverage_by_id]
-        sorted_orders = [item.get("order") for item in valid_coverage]
+        listed_orders = [item["order"] for item in valid_coverage]
+        valid_coverage.sort(key=lambda item: item["order"])
+        sorted_orders = [item["order"] for item in valid_coverage]
         if listed_orders != sorted_orders:
             issues.append(Issue(f"{path}.coverage_ids", "must follow story coverage order"))
         for previous, current in pairwise(valid_coverage):
@@ -1139,7 +1172,7 @@ def _validate_links_and_continuity(
         shot_id = item.get("shot_id")
         if not isinstance(coverage_id, str) or shot_id in (None, ""):
             continue
-        if shot_id not in shot_by_id:
+        if not isinstance(shot_id, str) or shot_id not in shot_by_id:
             issues.append(Issue(f"coverage[{coverage_id}].shot_id", f"unknown shot {shot_id!r}"))
             continue
         shot = shot_by_id[shot_id]

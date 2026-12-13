@@ -14,10 +14,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from lfo.canvas.client import CanvasClient
 from lfo.canvas.graph import validate_graph
 from lfo.canvas.media import media_kind
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 
 def prepare_workspace(manifest: dict[str, Any], base: Path) -> dict[str, Any]:

@@ -13,9 +13,9 @@ from urllib.parse import quote, urlencode
 
 from h3_prompt_lint import lint_snapshot
 
-from lfo.canvas.client import CanvasClient
 from lfo.canvas.graph import resolve_snapshot
-from lfo.canvas.settings import CanvasSettings
+from lfo.runtime.client import CanvasClient
+from lfo.runtime.settings import CanvasSettings
 
 _SCHEMA = "h3-prompt-lint.v1"
 _BLUEPRINT_SCHEMA = "zero-to-story.creative-blueprint.v2"

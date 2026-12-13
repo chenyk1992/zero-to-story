@@ -1,9 +1,6 @@
 ---
 name: historical-story-film
-description: |
-  世界各国真实历史故事与历史人物悬念短片全流程制作，不与 zero-to-story 糅合。支持无选题时按"跨国界＋对当下有启发"开展启发式选题共创，默认采用约 2 分钟黄金叙事时长以充分铺陈故事与渲染启发，经一手史料核验、双轨悬念旁白与竖屏短字幕拆分、配音实测毫秒级反锁分镜时长、多年代角色卡与藏脸悬疑视觉调度、三幕零人声纯器乐与高潮留白混音，到 lfo.media.story_edit 确定性成片及双检交付，并可按需交接抖音发布。
-  Use this skill when the user wants a historical story short film, historical character suspense video, or says「做历史故事短视频」「帮我想几个历史选题并做成短片」「全球历史人物短片」「按历史故事成片流程制作」.
-  纯写解说稿不制片交 narration-writer；给链接/文档优先剪原片图解交 news-explainer-video；常规虚构影视与短剧交 zero-to-story / short-drama-production。
+description: 全球真实历史故事、历史人物悬念短片（historical story short film）的选题、史料核验和成片制作。仅写解说稿交 narration-writer，资料图解交 news-explainer-video。
 ---
 
 # 世界历史故事悬念短片（独立全流程）

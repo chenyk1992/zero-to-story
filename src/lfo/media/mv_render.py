@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from lfo.media._ffmpeg import MediaCommandError, probe, probe_audio, run_command
+from lfo.io.ffmpeg import MediaCommandError, probe, probe_audio, run_command
 
 _CACHE_SCHEMA = "lfo.mv.segment-cache.v1"
 _VIDEO_CODEC = "libx264"

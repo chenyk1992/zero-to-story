@@ -7,7 +7,7 @@ import hashlib
 from pathlib import Path
 from typing import Any
 
-from lfo.media._ffmpeg import probe_audio
+from lfo.io.ffmpeg import probe_audio
 
 SCHEMA = "lfo.mv.music-timeline.v1"
 EVENT_STATUSES = {"candidate", "verified", "unknown"}

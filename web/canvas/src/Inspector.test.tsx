@@ -3,6 +3,10 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Inspector } from './Inspector';
+import h3 from '../../../.agents/skills/comfy-video-executor/capability.json';
+import tts from '../../../.agents/skills/comfy-tts-executor/capability.json';
+import qwen from '../../../.agents/skills/comfy-image-executor/capability.json';
+import refine from '../../../.agents/skills/comfy-h3-face-refine-executor/capability.json';
 import { createFlowNode } from './graph';
 import type { Capability, FlowNode, Run, RunOutput } from './types';
 
@@ -667,5 +671,110 @@ describe('Inspector editing behavior', () => {
     expect(container.querySelector('.run-summary')?.textContent).toContain('需要局部复核');
     expect(container.querySelector('.run-summary')?.textContent).toContain('已暂停：等待核实');
     expect(container.querySelector('.preview-section')).toBeNull();
+  });
+});
+
+describe('production input contracts', () => {
+  it.each([
+    ['obsolete', false], ['duration', ''], ['fps', '24'], ['frame_zero_video_guide', false],
+  ] as const)('clears retained %s without changing the current specifications or other providers', async (key, value) => {
+    const node = makeVideo({ provider: h3.id, model: 'h3', mode: 't2v', duration: 5, aspect_ratio: '16:9', megapixels: 0.6,
+      options: { comfy: { sampler_profile: 'native', steps: 8, [key]: value }, other: { obsolete: 0 } } });
+    const render = () => renderInspector(node, [{ ...h3, available: true } as Capability], [], {
+      onUpdateOptions(provider, name, next) { node.data.options[provider][name] = next; },
+    });
+    await render();
+    expect(buttonWithText('确认执行').disabled).toBe(true);
+    expect(node.data.options.comfy[key]).toBe(value);
+    await act(async () => buttonWithText('清空').click());
+    await render();
+    expect(node.data.options.comfy[key]).toBeUndefined();
+    expect(node.data.duration).toBe(5);
+    expect(node.data.options.other.obsolete).toBe(0);
+    expect(buttonWithText('确认执行').disabled).toBe(false);
+  });
+
+  it('allows replacing a removed speaker and correcting a fractional tempo', async () => {
+    const node = makeAudio({ options: { [tts.id]: { speaker: 'legacy', language: 'Chinese', tempo: 2.1 } } });
+    const render = () => renderInspector(node, [{ ...tts, available: true } as Capability], [], {
+      onUpdateOptions(provider, key, value) { node.data.options[provider][key] = value; },
+    });
+    await render();
+    const speaker = container.querySelector<HTMLSelectElement>('.specs-section select')!;
+    expect(speaker.value).toBe('legacy');
+    expect(speaker.selectedOptions[0].disabled).toBe(true);
+    expect(buttonWithText('确认执行').disabled).toBe(true);
+    speaker.value = 'Eric';
+    await act(async () => speaker.dispatchEvent(new Event('change', { bubbles: true })));
+    await render();
+    expect(container.querySelector('.action-help')?.textContent).toContain('语速');
+    const tempo = container.querySelector<HTMLInputElement>('.specs-section input[type=number]')!;
+    await setInputValue(tempo, '1.25');
+    await render();
+    expect(tempo.checkValidity()).toBe(true);
+    expect(buttonWithText('确认执行').disabled).toBe(false);
+  });
+
+  it('keeps edit mode usable after clearing a retained create-only pixel budget', async () => {
+    const node = createFlowNode('image', { x: 0, y: 0 }, 'edit');
+    Object.assign(node.data, { provider: qwen.id, model: qwen.models[0].id, mode: 'edit', megapixels: 1 });
+    const render = () => renderInspector(node, [{ ...qwen, available: true } as Capability], [], {
+      edges: [{ id: 'input', source: 'upstream', target: node.id, targetHandle: 'reference_image' }],
+      onUpdate(patch) { Object.assign(node.data, patch); },
+    });
+    await render();
+    expect(buttonWithText('确认执行').disabled).toBe(true);
+    await act(async () => buttonWithText('清空').click());
+    await render();
+    expect(node.data.megapixels).toBeUndefined();
+    expect(buttonWithText('确认执行').disabled).toBe(false);
+  });
+
+  it('exposes ungrouped fields and leaves asset counts on a single input edge to the service', async () => {
+    const node = makeVideo({ provider: refine.id, model: refine.models[0].id, mode: 'duet',
+      options: { [refine.id]: { left_x: 0, right_x: 20, anchor_y: 0 } } });
+    const edges = ['reference_video', 'reference_image', 'related'].map((targetHandle) => ({
+      id: targetHandle, source: 'upstream', target: node.id, targetHandle,
+    }));
+    const render = () => renderInspector(node, [{ ...refine, available: true } as Capability], [], {
+      edges, onUpdateOptions(provider, key, value) { node.data.options[provider][key] = value; },
+    });
+    await render();
+    expect(buttonWithText('确认执行').disabled).toBe(true);
+    const frame = container.querySelector<HTMLInputElement>('.specs-section input[type=number]')!;
+    await setInputValue(frame, '0');
+    await render();
+    expect(node.data.options[refine.id].anchor_frame).toBe(0);
+    expect(buttonWithText('确认执行').disabled).toBe(false);
+  });
+
+  it('shows the declared sampling rule for a combination of individually valid parameters', async () => {
+    const node = makeVideo({ provider: h3.id, model: 'h3', mode: 't2v', duration: 5, aspect_ratio: '16:9', megapixels: 0.6,
+      options: { comfy: { sampler_profile: 'native', steps: 7 } } });
+    await renderInspector(node, [{ ...h3, available: true } as Capability]);
+    expect(buttonWithText('确认执行').disabled).toBe(true);
+    expect(container.querySelector('.action-help')?.textContent).toBe(h3.parameter_rules.find((rule) => rule.when.sampler_profile === 'native')?.message);
+  });
+
+  it('marks design instructions as required and blocks empty drafts', async () => {
+    const node = makeAudio({ mode: 'design', options: { [tts.id]: { language: 'Chinese', tempo: 1 } } });
+    await renderInspector(node, [{ ...tts, available: true } as Capability]);
+    expect(container.textContent).toContain('声音描述 / 表演指令必填');
+    expect(buttonWithText('确认执行').disabled).toBe(true);
+  });
+
+  it.each([
+    { guide: true, handles: ['related'], disabled: true },
+    { guide: true, handles: ['reference_video'], disabled: false },
+    { guide: true, handles: ['reference_video', 'first_frame'], disabled: true },
+    { guide: false, handles: ['reference_video', 'first_frame'], disabled: false },
+  ])('checks guide $guide with $handles on this node', async ({ guide, handles, disabled }) => {
+    const node = makeVideo({ provider: h3.id, model: 'h3', mode: 'r2v', duration: 5, aspect_ratio: '16:9', megapixels: 0.6,
+      options: { comfy: { sampler_profile: 'native', steps: 8, frame_zero_video_guide: guide } } });
+    const edges = handles.map((targetHandle) => ({ id: targetHandle, targetHandle, target: node.id, source: 'source' }));
+    edges.push({ id: 'other', targetHandle: 'reference_video', target: 'other', source: 'source' });
+    await renderInspector(node, [{ ...h3, available: true } as Capability], [], { edges });
+    expect(buttonWithText('确认执行').disabled).toBe(disabled);
+    if (disabled) expect(container.querySelector('.action-help')?.textContent).toContain('首段视频引导');
   });
 });

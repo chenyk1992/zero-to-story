@@ -1,0 +1,13 @@
+site_name: zero-to-story
+site_description: 从小说、剧本到影像作品的故事创作与导演工作台
+site_url: https://chenyk1992.github.io/zero-to-story/
+repo_url: https://github.com/chenyk1992/zero-to-story
+docs_dir: site
+site_dir: build/site
+markdown_extensions:
+  - attr_list
+nav:
+  - 新手指引: index.md
+  - Skill 场景检查: skill-experience-checks.md
+  - Virtual Presenter: virtual-presenter-guide.md
+  - 发布检查: open-source-release.md

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from lfo.comfy.qwen_tts import main
+from lfo.comfy.models.qwen_tts import main
 
 if __name__ == "__main__":
     raise SystemExit(main())
