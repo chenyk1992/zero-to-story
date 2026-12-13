@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import sys
 import threading
 import wave
 from pathlib import Path
@@ -17,7 +18,10 @@ from lfo.runtime.settings import CanvasSettings
 
 
 @pytest.fixture
-def service(tmp_path):
+def service(tmp_path, monkeypatch):
+    host = str(Path(sys.executable))
+    monkeypatch.setenv("LFO_COMFY_MCP_COMMAND", host)
+    monkeypatch.setenv("LFO_COMFY_MCP_COMFY_BIN", host)
     instance = CanvasService(CanvasSettings(Path(__file__).resolve().parents[2],
                                           tmp_path / "state", tmp_path / "media", 0), start_worker=False)
     yield instance
