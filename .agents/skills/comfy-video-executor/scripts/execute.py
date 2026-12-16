@@ -63,6 +63,7 @@ ADVANCED_KEYS = frozenset(
         "fps",
         "reference_image_size",
         "frame_zero_video_guide",
+        "attention",
         "video_decode",
     }
 )
@@ -216,6 +217,8 @@ def normalize_snapshot(snapshot: object) -> dict[str, Any]:
         raise ExecutorError(f"{profile} requires exactly 6 sampling steps")
     provider["sampler_profile"] = profile
     provider["steps"] = steps
+    if provider.get("attention") in (None, ""):
+        provider["attention"] = "auto"
     if provider.get("video_decode") is None or provider.get("video_decode") == "":
         provider.pop("video_decode", None)
     if "video_decode" in provider and (
@@ -332,6 +335,24 @@ def prepare_workflow(
     normalized = normalize_snapshot(snapshot)
     comfy = normalized["comfy"]
     workflow = _load_template(normalized["mode"], comfy["sampler_profile"])
+    if comfy["sampler_profile"] == "pika_flex_int8" and comfy["attention"] == "auto":
+        guider = _one_node(workflow, "BasicGuider")["inputs"]
+        spark_id = _add_node(workflow, {
+            "class_type": "BlockSparseAttention",
+            "inputs": {
+                "model": guider["model"],
+                "selection": "spark-attn",
+                "selection.keep_percent": 20.0,
+                "start_percent": 0.0,
+                "end_percent": 1.0,
+                "dense_blocks": "",
+                "min_tokens": 12288,
+                "extra_tokens": 256,
+                "sink_conditioning": "exact_kv_and_rows",
+                "verbose": True,
+            },
+        })
+        guider["model"] = [spark_id, 0]
     request_id = request_id or normalized["request_id"] or uuid.uuid4().hex
     normalized["request_id"] = request_id
 
@@ -685,6 +706,12 @@ def execute_snapshot(
                 "node_type": lora_nodes[0]["class_type"],
                 **{key: value for key, value in lora_nodes[0]["inputs"].items() if key != "model"},
             } if lora_nodes else None,
+            "attention": next((
+                {"method": node["inputs"]["selection"],
+                 "keep_percent": node["inputs"]["selection.keep_percent"],
+                 "min_tokens": node["inputs"]["min_tokens"]}
+                for node in workflow.values() if node["class_type"] == "BlockSparseAttention"
+            ), {"method": "dense"}),
             "video_decode": _normalized["comfy"].get("video_decode", "full"),
             "timings_seconds": {
                 "input_validation": validated_at - started_at,

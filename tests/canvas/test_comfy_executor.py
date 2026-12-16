@@ -94,6 +94,7 @@ def test_prepare_t2v_applies_confirmed_values_without_uploading(tmp_path: pathli
 
     generator = _nodes(workflow, "MiniMaxH3ImageToVideo")[0]
     assert generator["inputs"]["prompt"] == "Keep this approved prompt exactly as written."
+    assert not _nodes(workflow, "BlockSparseAttention")
     assert _nodes(workflow, "PrimitiveFloat")[0]["inputs"]["value"] == 6.5
     assert _nodes(workflow, "ResolutionSelector")[0]["inputs"] == {
         "aspect_ratio": "9:16 (Portrait Widescreen)",
@@ -377,6 +378,8 @@ def test_corrupt_provider_output_is_rejected_and_removed(tmp_path: pathlib.Path)
 @pytest.mark.parametrize("key,value", [
     ("video_decode", "fast"),
     ("video_decode", 123),
+    ("attention", "unknown"),
+    ("attention", False),
 ])
 def test_invalid_execution_options_fail_before_any_upload(tmp_path, key, value):
     snapshot = _snapshot(tmp_path, "i2v")
@@ -448,6 +451,7 @@ def test_successful_execution_keeps_report_in_run_and_does_not_fabricate_gpu_met
     report = json.loads((output_dir / "execution-report.json").read_text(encoding="utf-8"))
     assert result["provider_task_id"] == report["provider_task_id"] == "original-task"
     assert report["request_id"] == "request-report" and report["sampler_profile"] == "pika_flex_int8"
+    assert report["attention"] == {"method": "spark-attn", "keep_percent": 20.0, "min_tokens": 12288}
     assert "vdn" not in report and "resolved_vdn_memory_policy" not in report
     assert report["lora"]["node_type"] == "LoraLoaderModelOnly"
     assert report["lora"]["lora_name"] == "pika_h3_flex_fl2va_v1_bf16.safetensors"
@@ -509,13 +513,38 @@ def test_pika_flex_workflows_wire_official_6step_contract(
     assert len(lora_nodes) == 1
     assert lora_nodes[0]["inputs"]["lora_name"] == expected_lora
     assert lora_nodes[0]["inputs"]["strength_model"] == 1.0
-    assert _nodes(workflow, "BasicGuider")[0]["inputs"]["model"] == ["30", 0]
+    source = _nodes(workflow, "BasicGuider")[0]["inputs"]["model"]
+    if profile == "pika_flex_int8":
+        assert len(_nodes(workflow, "BlockSparseAttention")) == 1
+        assert workflow[source[0]]["class_type"] == "BlockSparseAttention"
+        patch = workflow[source[0]]["inputs"]
+        assert patch["model"] == ["30", 0]
+        assert patch["selection"] == "spark-attn" and patch["selection.keep_percent"] == 20.0
+        assert (patch["start_percent"], patch["end_percent"]) == (0.0, 1.0)
+        assert patch["min_tokens"] == 12288 and patch["sink_conditioning"] == "exact_kv_and_rows"
+    else:
+        assert source == ["30", 0]
+        assert not _nodes(workflow, "BlockSparseAttention")
     assert not _nodes(workflow, "MiniMaxH3SigmaShift")
     assert not _nodes(workflow, "BasicScheduler")
     assert len(_nodes(workflow, "VAEDecodeTiled")) == 1
     assert not _nodes(workflow, "VAEDecode")
     if mode == "r2v":
         assert len(_nodes(workflow, "MiniMaxH3AddGuide")) == 1
+
+
+@pytest.mark.parametrize("mode", ["t2v", "i2v", "fl2v", "r2v"])
+def test_int8_attention_override_and_reset(tmp_path, mode):
+    snapshot = _snapshot(tmp_path, mode)
+    snapshot["parameters"].update(sampler_profile="pika_flex_int8", steps=6, attention="dense")
+    dense, _ = executor.prepare_workflow(snapshot, uploader=lambda path: path.name)
+    assert not _nodes(dense, "BlockSparseAttention")
+    assert _nodes(dense, "BasicGuider")[0]["inputs"]["model"] == ["30", 0]
+    snapshot["parameters"]["attention"] = "auto"
+    spark, _ = executor.prepare_workflow(snapshot, uploader=lambda path: path.name)
+    assert len(_nodes(spark, "BlockSparseAttention")) == 1
+    assert _nodes(spark, "VAEDecode") == _nodes(dense, "VAEDecode")
+    assert _nodes(spark, "ManualSigmas") == _nodes(dense, "ManualSigmas")
 
 
 @pytest.mark.parametrize("profile", ["pika_flex_int8", "pika_flex_nvfp4"])

@@ -71,6 +71,18 @@
       "required": true
     },
     {
+      "key": "attention",
+      "label": "视频注意力",
+      "type": "select",
+      "group": "advanced",
+      "default": "auto",
+      "options": [
+        {"value": "auto", "label": "按采样配置（INT8 用 Spark 20%）"},
+        {"value": "dense", "label": "常规注意力"}
+      ],
+      "required": false
+    },
+    {
       "key": "video_decode",
       "label": "视频解码方式",
       "type": "select",

@@ -8,7 +8,7 @@
 
 H3 需要已配置的节点和模型；`pika_flex_int8`（默认推荐）需要 INT8 ConvRot 扩散/视频 VAE 模型与 `pika_h3_flex_*_v1_bf16.safetensors` LoRA，`pika_flex_nvfp4`（备用）需要 `MiniMax_H3_*_pruned_nvfp4.safetensors` 与相同 LoRA。Qwen 图片和 TTS 需要各自节点与模型。每次运行以 MCP 的实时节点、模型文件名及工作流预检为准，不用旧检查记录替代。
 
-项目默认使用 `pika_flex_int8`（6 步 Pika Flex LoRA + INT8 ConvRot 权重与视频 VAE）；保留 `pika_flex_nvfp4` 作为 6 步 NVFP4 备用，并保留 `native`（≥8 步）。当前流程不按 GPU 型号分支，也不自动下载模型或更新节点；换电脑只需同步项目并核对该机的路径、节点和模型，不重新实施优化。具体参数与实测结果见 [Pika Flex 指南](h3-pika-flex.md)。
+项目默认使用 `pika_flex_int8`（6 步 Pika Flex LoRA、INT8 ConvRot 权重与视频 VAE、Spark 20%）。本机已验证 ComfyUI 0.49.0 的 `BlockSparseAttention` 支持 `spark-attn`。在其他机器上可选「常规注意力」关闭 Spark。`pika_flex_nvfp4` 仍为 6 步备用配置，`native` 至少 8 步。流程不按 GPU 型号分支，也不自动下载模型或更新节点。具体参数与实测结果见 [Pika Flex 指南](h3-pika-flex.md)。
 
 ## 画布服务配置
 
