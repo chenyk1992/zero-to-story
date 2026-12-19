@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import uuid4
 
 from ..graph import GraphValidationError, validate_graph
@@ -40,6 +40,17 @@ from .values import (
     _validate_evidence_input,
     _validate_outputs,
 )
+
+
+class _RunIntent(NamedTuple):
+    request_id: str
+    canvas_id: str
+    node_id: str
+    canvas_version: int
+    status: str
+    snapshot: str
+    resource_key: str
+    resource_capacity: int
 
 
 class _Runs(_Connection):
@@ -81,9 +92,11 @@ class _Runs(_Connection):
         resolved_resource_key, resolved_capacity = _resolve_resource(
             resource_key, resource_capacity
         )
-        run_id = str(uuid4())
+        intent = _RunIntent(
+            request_id, canvas_id, node_id, expected_version, status, snapshot_json,
+            resolved_resource_key, resolved_capacity,
+        )
         now = _now()
-        stage = _default_stage(status)
         with self._lock, self._transaction():
             existing = (
                 self._conn()
@@ -116,50 +129,7 @@ class _Runs(_Connection):
                 raise CanvasStoreError(
                     f"node not found in canvas: {node_id}", code="node_not_found", status=400
                 )
-            self._conn().execute(
-                "INSERT INTO node_runs "
-                "(id, request_id, canvas_id, node_id, canvas_version, status, snapshot, "
-                "outputs, provider_task_id, owner_token, error, created_at, updated_at, "
-                "stage, stage_updated_at, evidence, attention_state, attention_reason, "
-                "attention_updated_at, resource_key, resource_capacity, review, "
-                "review_owner_token, reviewed_at, recovery_token, recovery_reason, "
-                "recovery_claimed_at, recovery_resolved_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    run_id,
-                    request_id,
-                    canvas_id,
-                    node_id,
-                    expected_version,
-                    status,
-                    snapshot_json,
-                    "[]",
-                    None,
-                    None,
-                    None,
-                    now,
-                    now,
-                    stage,
-                    now,
-                    "[]",
-                    "active",
-                    None,
-                    now,
-                    resolved_resource_key,
-                    resolved_capacity,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                ),
-            )
-            row = self._conn().execute("SELECT * FROM node_runs WHERE id = ?", (run_id,)).fetchone()
-            assert row is not None
-            self._emit_event(row, "run.created", {"status": status, "stage": stage}, now)
-        assert row is not None
+            row = self._insert_run(intent, now)
         return self._run_from_row(row)
 
     def create_runs_batch(
@@ -170,7 +140,7 @@ class _Runs(_Connection):
         if isinstance(items, (str, bytes, bytearray)) or not isinstance(items, Sequence) or not items:
             raise CanvasStoreError("batch items must be a non-empty array", code="batch_items_type", status=400)
 
-        prepared: list[tuple[str, str, str, str, int, str, str, str, str, int]] = []
+        prepared: list[_RunIntent] = []
         seen_requests: set[str] = set()
         now = _now()
         for item in items:
@@ -189,30 +159,23 @@ class _Runs(_Connection):
                 item.get("resource_key"), item.get("resource_capacity")
             )
             prepared.append(
-                (
-                    str(uuid4()),
-                    request_id,
-                    canvas_id,
-                    node_id,
-                    expected_version,
-                    status,
-                    snapshot_json,
-                    _default_stage(status),
-                    resolved_key,
-                    resolved_cap,
+                _RunIntent(
+                    request_id, canvas_id, node_id, expected_version, status, snapshot_json,
+                    resolved_key, resolved_cap,
                 )
             )
 
         with self._lock, self._transaction():
             canvas_cache: dict[str, dict[str, Any]] = {}
-            for _run_id, request_id, canvas_id, node_id, expected_version, *_rest in prepared:
+            for intent in prepared:
+                canvas_id, node_id = intent.canvas_id, intent.node_id
                 existing = (
                     self._conn()
-                    .execute("SELECT 1 FROM node_runs WHERE request_id = ?", (request_id,))
+                    .execute("SELECT 1 FROM node_runs WHERE request_id = ?", (intent.request_id,))
                     .fetchone()
                 )
                 if existing is not None:
-                    raise RequestConflictError(request_id)
+                    raise RequestConflictError(intent.request_id)
                 if canvas_id not in canvas_cache:
                     canvas_row = (
                         self._conn().execute("SELECT * FROM canvases WHERE id = ?", (canvas_id,)).fetchone()
@@ -228,71 +191,42 @@ class _Runs(_Connection):
                         "node_ids": {node["id"] for node in graph["nodes"]},
                     }
                 cached = canvas_cache[canvas_id]
-                if cached["version"] != expected_version:
-                    raise VersionConflictError(canvas_id, expected_version, cached["version"])
+                if cached["version"] != intent.canvas_version:
+                    raise VersionConflictError(canvas_id, intent.canvas_version, cached["version"])
                 if node_id not in cached["node_ids"]:
                     raise CanvasStoreError(
                         f"node not found in canvas: {node_id}", code="node_not_found", status=400
                     )
 
-            created: list[dict[str, Any]] = []
-            for (
-                run_id,
-                request_id,
-                canvas_id,
-                node_id,
-                expected_version,
-                status,
-                snapshot_json,
-                stage,
-                resolved_key,
-                resolved_cap,
-            ) in prepared:
-                self._conn().execute(
-                    "INSERT INTO node_runs "
-                    "(id, request_id, canvas_id, node_id, canvas_version, status, snapshot, "
-                    "outputs, provider_task_id, owner_token, error, created_at, updated_at, "
-                    "stage, stage_updated_at, evidence, attention_state, attention_reason, "
-                    "attention_updated_at, resource_key, resource_capacity, review, "
-                    "review_owner_token, reviewed_at, recovery_token, recovery_reason, "
-                    "recovery_claimed_at, recovery_resolved_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (
-                        run_id,
-                        request_id,
-                        canvas_id,
-                        node_id,
-                        expected_version,
-                        status,
-                        snapshot_json,
-                        "[]",
-                        None,
-                        None,
-                        None,
-                        now,
-                        now,
-                        stage,
-                        now,
-                        "[]",
-                        "active",
-                        None,
-                        now,
-                        resolved_key,
-                        resolved_cap,
-                        None,
-                        None,
-                        None,
-                        None,
-                        None,
-                        None,
-                        None,
-                    ),
-                )
-                row = self._conn().execute("SELECT * FROM node_runs WHERE id = ?", (run_id,)).fetchone()
-                assert row is not None
-                self._emit_event(row, "run.created", {"status": status, "stage": stage}, now)
-                created.append(self._run_from_row(row))
-        return created
+            return [self._run_from_row(self._insert_run(intent, now)) for intent in prepared]
+
+    def _insert_run(self, intent: _RunIntent, now: str) -> sqlite3.Row:
+        run_id = str(uuid4())
+        stage = _default_stage(intent.status)
+        conn = self._conn()
+        conn.execute(
+            """
+            INSERT INTO node_runs (
+                id, request_id, canvas_id, node_id, canvas_version, status, snapshot,
+                outputs, provider_task_id, owner_token, error, created_at, updated_at,
+                stage, stage_updated_at, evidence, attention_state, attention_reason,
+                attention_updated_at, resource_key, resource_capacity, review,
+                review_owner_token, reviewed_at, recovery_token, recovery_reason,
+                recovery_claimed_at, recovery_resolved_at
+            ) VALUES (
+                :id, :request_id, :canvas_id, :node_id, :canvas_version, :status, :snapshot,
+                '[]', NULL, NULL, NULL, :now, :now,
+                :stage, :now, '[]', 'active', NULL,
+                :now, :resource_key, :resource_capacity, NULL,
+                NULL, NULL, NULL, NULL, NULL, NULL
+            )
+            """,
+            {**intent._asdict(), "id": run_id, "stage": stage, "now": now},
+        )
+        row = conn.execute("SELECT * FROM node_runs WHERE id = ?", (run_id,)).fetchone()
+        assert row is not None
+        self._emit_event(row, "run.created", {"status": intent.status, "stage": stage}, now)
+        return row
 
     def get_run(self, run_id: str) -> dict[str, Any]:
         with self._lock:

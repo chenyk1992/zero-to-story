@@ -170,7 +170,7 @@ def test_changed_effective_input_from_runs_returns_unavailable() -> None:
             "id": "image-1",
             "type": "image",
             "position": {"x": 0, "y": 0},
-            "data": {"prompt": "frame", "provider": "codex-imagegen", "mode": "create"},
+            "data": {"prompt": "frame", "provider": "pi-imagegen", "mode": "create"},
         },
     )
     current["graph"]["nodes"][1]["data"]["mode"] = "i2v"

@@ -74,7 +74,7 @@ def create_mcp(settings: CanvasSettings):
 
     @mcp.tool()
     def canvas_capabilities(host_tools: list[str] | None = None) -> dict[str, Any]:
-        """读取已安装能力与本会话可用性。host_tools 只填写当前实际可调用工具，例如 image_gen、terminal；不是权限授予。"""
+        """读取已安装能力与本会话可用性。host_tools 只填写当前实际可调用的工具，例如 GenerateImages、terminal。此参数不授予权限。"""
         return client.request("POST", "/api/capabilities", {"host_tools": host_tools})
 
     @mcp.tool()
@@ -121,10 +121,10 @@ def create_mcp(settings: CanvasSettings):
     def canvas_execute(
         canvas_id: str, node_id: str, version: int, request_id: str
     ) -> dict[str, Any]:
-        """只在用户授权生成当前组件时确认执行；request_id 在同一次请求的重试中保持不变。"""
+        """明确授权后确认当前组件，返回运行摘要。同次请求沿用 request_id，核实冻结输入用 canvas_run(full=True)。"""
         return client.request(
             "POST",
-            f"/api/canvases/{canvas_id}/runs",
+            f"/api/canvases/{canvas_id}/runs?summary=1",
             {"node_id": node_id, "version": version, "request_id": request_id},
         )
 
@@ -132,10 +132,10 @@ def create_mcp(settings: CanvasSettings):
     def canvas_execute_batch(
         canvas_id: str, version: int, items: list[dict[str, str]]
     ) -> dict[str, Any]:
-        """在已明确授权范围内对多个独立就绪节点执行全量预检与原子批量确认；items 每项包含 node_id 与 request_id，任一项校验失败则整批不落库。"""
+        """原子确认已授权的独立就绪节点，返回运行摘要。items 每项含 node_id 与 request_id，预检失败整批不落库。视频仅同一串行资源可批量排队。"""
         return client.request(
             "POST",
-            f"/api/canvases/{canvas_id}/runs/batch",
+            f"/api/canvases/{canvas_id}/runs/batch?summary=1",
             {"version": version, "items": items},
         )
 
@@ -349,17 +349,6 @@ def create_mcp(settings: CanvasSettings):
         return client.request(
             "POST",
             f"/api/runs/{run_id}/handoff-recovery",
-            {"reason": reason, "expected_updated_at": expected_updated_at},
-        )
-
-    @mcp.tool()
-    def canvas_handoff_agent_claim(
-        run_id: str, reason: str, expected_updated_at: str
-    ) -> dict[str, Any]:
-        """只接替已暂停的 Codex 生图原运行丢失的完成令牌；不生成新媒体。"""
-        return client.request(
-            "POST",
-            f"/api/runs/{run_id}/handoff-agent-claim",
             {"reason": reason, "expected_updated_at": expected_updated_at},
         )
 

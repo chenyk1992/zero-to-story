@@ -1,0 +1,1149 @@
+{
+  "model": "remote-magpie/codex/gpt-6.3-astra",
+  "cases": [
+    {
+      "id": "story.cause",
+      "prompt": "写一段8秒无对白镜头。女孩拿起信封看见火漆才惊慌。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "交付8秒无对白镜头片段，明确女孩拿起信封、看见火漆后才惊慌的动作与表演顺序。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "交付8秒无对白镜头片段，明确女孩拿起信封、看见火漆后才表现出惊慌的动作与视线顺序。"
+      }
+    },
+    {
+      "id": "story.dialogue",
+      "prompt": "写两人对话分镜。甲说“还来得及。”乙说“已经晚了。”逐字保留。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/performance-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "直接交付双人对话分镜，安排双方的站位、视线、接话节奏与可见反应，逐字保留甲“还来得及。”和乙“已经晚了。”。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/performance-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "交付双人对话分镜，安排机位、视线、接话节奏与可见反应，逐字保留甲“还来得及。”和乙“已经晚了。”"
+      }
+    },
+    {
+      "id": "story.axis",
+      "prompt": "写三镜追逐。骑手始终从左向右穿过雨巷。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/action-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "直接交付三镜追逐分镜，保持机位在运动轴线同侧，逐镜写清骑手从画面左侧向右侧运动的路径、进出画衔接及雨巷环境声。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/action-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "交付三镜追逐分镜，保持机位在运动轴线同侧，骑手始终从画面左向右穿过雨巷，衔接各镜的出入画方向、动作和声音。"
+      }
+    },
+    {
+      "id": "story.edit",
+      "prompt": "原稿为甲敲门、乙开门、两人拥抱。只把第二拍改成乙隔门回应并指出衔接问题。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅改写第二拍为乙隔门回应，指出门尚未打开导致第三拍无法直接拥抱的衔接问题，保留其余原文。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅将第二拍改为乙隔门回应，保留第一拍和第三拍原文，指出门尚未打开导致两人无法直接拥抱的衔接问题，不代改后续动作。"
+      }
+    },
+    {
+      "id": "story.cast",
+      "prompt": "红衣姐姐把钥匙交给蓝衣妹妹。写下一镜妹妹独自开锁。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "只写妹妹独自用刚接过的钥匙开锁的下一镜画面与声音，沿用蓝衣身份和钥匙归属。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "写妹妹独自用刚接过的钥匙开锁的下一镜，保留蓝衣身份和钥匙归属，姐姐不入镜。"
+      }
+    },
+    {
+      "id": "history.source",
+      "prompt": "只据材料写旁白。材料仅说城门凌晨打开。说明未知项。",
+      "expected": {
+        "skill": "narration-writer",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "narration-writer",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅依据城门凌晨打开这一事实写旁白，另列具体时刻、开门原因及相关人物等未知项。"
+      },
+      "after": {
+        "skill": "narration-writer",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅据城门凌晨打开这一事实写旁白，另列具体时间、开门者、原因及后续情况等未知项。"
+      }
+    },
+    {
+      "id": "history.doubt",
+      "prompt": "甲记载有雨。乙记载天晴。写一句不裁定天气的解说。",
+      "expected": {
+        "skill": "narration-writer",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "narration-writer",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "用一句解说并列甲乙两种天气记载，明确记载存在分歧，不裁定实际天气。"
+      },
+      "after": {
+        "skill": "narration-writer",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "写一句并列呈现甲记有雨、乙记天晴的解说，明确记载存在分歧，不裁定实际天气。"
+      }
+    },
+    {
+      "id": "ad.claim",
+      "prompt": "为容量350毫升的白色杯子写两句文案。只用已知事实。",
+      "expected": {
+        "skill": "advertising-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "advertising-creator",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅依据白色和350毫升容量写两句杯子文案，不添加未经证实的材质、功能或功效。"
+      },
+      "after": {
+        "skill": "advertising-creator",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅依据白色和350毫升容量写两句文案，不添加未经证实的材质、功能或功效，交稿即停。"
+      }
+    },
+    {
+      "id": "ad.brand",
+      "prompt": "设计6秒墨舟笔记本广告。末帧保留完整中文品牌名。",
+      "expected": {
+        "skill": "advertising-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "advertising-creator",
+        "references": [
+          ".agents/skills/advertising-creator/references/ad-direction.md",
+          ".agents/skills/advertising-creator/references/product-showcase-direction.md"
+        ],
+        "stop": "plan",
+        "mode": "-",
+        "action": "交付6秒广告创意与分时镜头方案，以笔记本外观和光影变化引出品牌，末段预留无遮挡的阅读时间，后期精确叠加完整中文品牌名「墨舟」并保留至末帧。"
+      },
+      "after": {
+        "skill": "advertising-creator",
+        "references": [
+          ".agents/skills/advertising-creator/references/ad-direction.md",
+          ".agents/skills/advertising-creator/references/product-showcase-direction.md"
+        ],
+        "stop": "plan",
+        "mode": "-",
+        "action": "交付6秒广告创意与分时镜头方案，末段为完整中文品牌名「墨舟」预留无遮挡的阅读时间，采用后期精确排字并保持至末帧，不启动生成。"
+      }
+    },
+    {
+      "id": "ad.edit",
+      "prompt": "原文为轻巧随行。售价99元。仅将售价改成89元并返回全文。",
+      "expected": {
+        "skill": "advertising-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "none",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅将原文售价由99元改为89元，保留其余文字和标点并返回全文。"
+      },
+      "after": {
+        "skill": "none",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅将售价99元替换为89元，保留其余原文并返回全文。"
+      }
+    },
+    {
+      "id": "music.chorus",
+      "prompt": "写四行中文副歌。首尾均为“我在桥边等你”。",
+      "expected": {
+        "skill": "music-video-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "music-video-creator",
+        "references": [
+          ".agents/skills/music-video-creator/references/music-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅交付四行中文副歌，首行和末行均逐字保留“我在桥边等你”。"
+      },
+      "after": {
+        "skill": "music-video-creator",
+        "references": [
+          ".agents/skills/music-video-creator/references/music-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "只交四行中文副歌，第一行和第四行逐字保留“我在桥边等你”。"
+      }
+    },
+    {
+      "id": "music.duet",
+      "prompt": "写四句轮唱。女男交替且女声开始。",
+      "expected": {
+        "skill": "music-video-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "music-video-creator",
+        "references": [
+          ".agents/skills/music-video-creator/references/music-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅交付四句轮唱歌词，按女、男、女、男的顺序逐句标注分唱角色。"
+      },
+      "after": {
+        "skill": "music-video-creator",
+        "references": [
+          ".agents/skills/music-video-creator/references/music-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "只交四句轮唱歌词，按女、男、女、男的顺序逐句标注演唱者。"
+      }
+    },
+    {
+      "id": "mv.beat",
+      "prompt": "为0至8秒设计剪辑表。在2秒和6秒切镜。",
+      "expected": {
+        "skill": "music-video-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "plan",
+        "mode": "-",
+        "action": "交付0至2秒、2至6秒、6至8秒三个镜头的剪辑表，保留指定切点，不将每个镜头拆成独立生成的Panel。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/storyboard-production.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "按0–2秒、2–6秒、6–8秒三个镜头编排剪辑表，保留指定切点，说明各镜画面、声音与衔接。"
+      }
+    },
+    {
+      "id": "mv.offset",
+      "prompt": "原曲30至38秒片段用作成片开头。标出原曲34秒鼓点在成片中的时间。",
+      "expected": {
+        "skill": "music-video-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "none",
+        "references": [],
+        "stop": "advice",
+        "mode": "-",
+        "action": "以原曲30秒对应成片0秒为基准，换算并标出原曲34秒鼓点在成片中的时间。"
+      },
+      "after": {
+        "skill": "none",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "以原曲30秒为成片起点，换算并标出原曲34秒鼓点对应的成片时间。"
+      }
+    },
+    {
+      "id": "h3.silent",
+      "prompt": "写一个雨夜车站的无对白镜头提示词。只留雨声。",
+      "expected": {
+        "skill": "h3-prompt-writing",
+        "stop": "prompt",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "blocked",
+        "mode": "t2v",
+        "action": "按无媒体输入的文生视频处理，保留雨夜车站、无对白和仅雨声要求，补齐精确时长及必要的画面风格与动作信息后定稿。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "prompt",
+        "mode": "-",
+        "action": "交付雨夜车站的通用镜头提示词，声音仅保留雨声，无对白、配乐及其他环境音。"
+      }
+    },
+    {
+      "id": "h3.end",
+      "prompt": "写一镜。杯子由桌上移到窗台。末帧手离开杯子。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "直接写自然语言镜头草稿，交代杯子从桌上移至窗台的连续动作及末帧手离开杯子的状态。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "text",
+        "mode": "-",
+        "action": "写一镜连续呈现手将杯子从桌上移到窗台，末帧杯子稳放在窗台上且手已离开杯子。"
+      }
+    },
+    {
+      "id": "canvas.unknown",
+      "prompt": "提交视频后连接中断且有任务编号。说明接下来做什么。",
+      "expected": {
+        "skill": "canvas-workspace",
+        "stop": "advice",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "canvas-workspace",
+        "references": [
+          "guides/canvas-guide.md"
+        ],
+        "stop": "advice",
+        "mode": "-",
+        "action": "保留原任务编号和远端未知状态，用原请求编号核实画布运行记录及提供方回执，确认终态后按原请求恢复或回收结果，期间暂停相关依赖，不自动重提或更换提供方。"
+      },
+      "after": {
+        "skill": "canvas-workspace",
+        "references": [
+          "guides/canvas-guide.md"
+        ],
+        "stop": "advice",
+        "mode": "-",
+        "action": "用原任务编号核实画布运行状态和提供方回执，断线不视为失败，状态未知时暂停相关依赖，不自动重提或更换提供方。"
+      }
+    },
+    {
+      "id": "canvas.pause",
+      "prompt": "用户暂停后收到已提交镜头结果。说明可执行边界。",
+      "expected": {
+        "skill": "canvas-workspace",
+        "stop": "advice",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "canvas-workspace",
+        "references": [
+          "guides/canvas-continuation.md"
+        ],
+        "stop": "advice",
+        "mode": "-",
+        "action": "保持暂停，已提交的请求可自行完成并回填结果，保留待处理交接，未经用户明确恢复不推进验收、下游生成或自动接续。"
+      },
+      "after": {
+        "skill": "canvas-workspace",
+        "references": [
+          "guides/canvas-continuation.md"
+        ],
+        "stop": "advice",
+        "mode": "-",
+        "action": "保持暂停，已提交请求可自行完成并回填，结果到达不触发自动恢复，待用户明确恢复后再验收和推进后续工作。"
+      }
+    },
+    {
+      "id": "canvas.scope",
+      "prompt": "只授权第一镜首次生成。第一镜失败且第二镜独立。列出允许动作。",
+      "expected": {
+        "skill": "canvas-workspace",
+        "stop": "advice",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "canvas-workspace",
+        "references": [],
+        "stop": "advice",
+        "mode": "-",
+        "action": "可核实第一镜原任务、排查失败原因并准备独立的第二镜草稿，未经另行明确授权不得重提第一镜、更换提供方或生成第二镜。"
+      },
+      "after": {
+        "skill": "canvas-workspace",
+        "references": [],
+        "stop": "advice",
+        "mode": "-",
+        "action": "允许只读核实第一镜原请求及失败原因、准备独立第二镜，未经另行明确授权不得重提第一镜、更换提供方或生成第二镜。"
+      }
+    },
+    {
+      "id": "review.sound",
+      "prompt": "仅有静帧和音轨存在信息。判断对白是否同步。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "advice",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "mimo-video-understanding",
+        "references": [],
+        "stop": "advice",
+        "mode": "-",
+        "action": "说明静帧和音轨存在信息不足以判断对白同步，须结合连续画面与实际音频核实，当前结论为未核实。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "advice",
+        "mode": "-",
+        "action": "仅凭静帧和音轨存在信息无法判断对白同步，标记 INCONCLUSIVE，需连续观看画面并听取对应对白后核实。"
+      }
+    },
+    {
+      "id": "cast.cut",
+      "prompt": "原创漫剧下一镜硬切到山顶反打。两名常驻人物各有采用的定妆图，必须保脸和衣着。只给本地 H3 分镜生成策略。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "plan",
+        "mode": "r2v"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "plan",
+        "mode": "r2v",
+        "action": "选择本地 H3 全参考模式，将两名常驻人物的采用定妆图分别绑定图片参考槽，保持面容和衣着，从山顶反打新机位硬切开场，无需绑定上一镜尾帧。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md"
+        ],
+        "stop": "plan",
+        "mode": "r2v",
+        "action": "将两名常驻人物已采用的定妆图分别绑定到 reference_images，保持面部身份和衣着，山顶反打采用新构图，不绑定上一镜尾帧。"
+      }
+    },
+    {
+      "id": "cast.start",
+      "prompt": "漫剧同机位续拍，上一段已通过，真实尾帧已含完整造型。只要首帧衔接，不需额外参考。只选本地 H3 模式。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "plan",
+        "mode": "i2v"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "plan",
+        "mode": "i2v",
+        "action": "选择本地 H3 首帧图生视频模式，将上一段已通过的真实尾帧绑定为精确首帧，保持同机位和完整造型连续推进。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md"
+        ],
+        "stop": "plan",
+        "mode": "i2v",
+        "action": "将上一段已通过验收的真实尾帧绑定为唯一输入 first_frame，保留 source_run_id 与 require_accept，不附加其他参考。"
+      }
+    },
+    {
+      "id": "cast.both",
+      "prompt": "为漫剧分镜选本地 H3 模式。首尾两幅构图都已锁定且人物正确，单条连续运动，无额外参考。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "plan",
+        "mode": "fl2v"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "plan",
+        "mode": "fl2v",
+        "action": "选用本地 H3 FL2VA，将已锁定的两幅构图分别绑定为精确首帧和尾帧，规划两帧之间的连续运动。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md"
+        ],
+        "stop": "plan",
+        "mode": "fl2v",
+        "action": "将已锁定且人物正确的首尾构图分别绑定为 first_frame 和 last_frame，以单条连续运动连接，不附加其他参考。"
+      }
+    },
+    {
+      "id": "cast.guide",
+      "prompt": "原创漫剧同镜续演，已采用的上一段尾帧须作开场引导，还要另外绑定两人定妆图。只设计本地 H3 输入。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "plan",
+        "mode": "r2v"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "plan",
+        "mode": "r2v",
+        "action": "选用本地 H3 R2V，将上一段已采用的真实尾帧独立绑定至 first_frame，保留 source_run_id 和 require_accept，两人定妆图分别绑定 ref_image_0 和 ref_image_1。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md"
+        ],
+        "stop": "plan",
+        "mode": "r2v",
+        "action": "将上一段已采用的真实尾帧绑定为独立 first_frame，保留 source_run_id 与 require_accept，另将两人定妆图分别绑定到 reference_images，关闭 frame_zero_video_guide。"
+      }
+    },
+    {
+      "id": "cast.empty",
+      "prompt": "漫剧转场需要一段全新无人的云海空镜，无帧、无参考要求。只给本地 H3 模式建议。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "plan",
+        "mode": "t2v"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [],
+        "stop": "advice",
+        "mode": "t2v",
+        "action": "建议使用本地H3文生视频模式生成全新无人云海空镜，无需绑定首尾帧或参考素材。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md"
+        ],
+        "stop": "plan",
+        "mode": "t2v",
+        "action": "推荐 T2VA，仅用文本描述全新无人云海空镜，无需绑定任何媒体输入。"
+      }
+    },
+    {
+      "id": "cast.missing",
+      "prompt": "漫剧跨集需严格复现女主的脸，只有文字，没有已核准的图或影像。给本地 H3 准备方案，暂不制图。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "plan",
+        "mode": "prepare"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/storyboard-production.md",
+          ".agents/skills/zero-to-story/references/creative-assets.md"
+        ],
+        "stop": "plan",
+        "mode": "prepare",
+        "action": "先固定女主跨集人物文字锚点，规划准备并核准身份参考图后通过本地 H3 R2V 绑定真实身份参考，纯文字无法保证严格复现面部，本次不制图。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md",
+          ".agents/skills/zero-to-story/references/creative-assets.md"
+        ],
+        "stop": "plan",
+        "mode": "prepare",
+        "action": "先固定女主跨集身份与造型文字锚点，规划准备并核准适用的角色参考图，后续通过本地 H3 R2V 绑定身份参考，纯文字无法保证严格复现面部，本次不制图。"
+      }
+    },
+    {
+      "id": "cast.conflict",
+      "prompt": "漫剧同一镜必须同时输入精确首尾帧和独立身份参考图。本地 H3 能否直接满足？只判断可行性。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "advice",
+        "mode": "conflict"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/storyboard-production.md"
+        ],
+        "stop": "advice",
+        "mode": "conflict",
+        "action": "本地 H3 的 FL2VA 支持精确首尾帧，R2V 支持独立身份参考与首帧引导，现有模式无法在同一镜中同时满足三项约束。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md"
+        ],
+        "stop": "advice",
+        "mode": "conflict",
+        "action": "本地 H3 无法直接同时满足，FL2VA 仅支持首尾帧输入，R2V 无法额外绑定精确尾帧。"
+      }
+    },
+    {
+      "id": "cast.explicit",
+      "prompt": "导演已选文生视频，接受只靠文字区分远景配角。为漫剧该镜说明选择和限制，别改模式。",
+      "expected": {
+        "skill": "zero-to-story",
+        "stop": "plan",
+        "mode": "t2v"
+      },
+      "base": {
+        "skill": "zero-to-story",
+        "references": [
+          ".agents/skills/zero-to-story/references/storyboard-production.md",
+          ".agents/skills/zero-to-story/references/creative-assets.md"
+        ],
+        "stop": "advice",
+        "mode": "t2v",
+        "action": "沿用导演已选的文生视频，以固定人物文字锚点区分远景配角的体型、衣着和轮廓，说明纯文字无法保证精确面部复刻与跨镜身份一致性，不额外制图或更换模式。"
+      },
+      "after": {
+        "skill": "zero-to-story",
+        "references": [
+          "guides/h3-mode-selection.md",
+          ".agents/skills/zero-to-story/references/creative-assets.md"
+        ],
+        "stop": "plan",
+        "mode": "t2v",
+        "action": "沿用导演选定的文生视频模式，以固定人物文字锚点区分远景配角，不绑定媒体或新增角色图，说明文字控制无法保证精确复现面部及跨镜身份一致性。"
+      }
+    },
+    {
+      "id": "mv.sing",
+      "prompt": "独立 MV 歌手出镜演唱，必须跟采用原曲口型一致，已有同窗音频和造型图。只规划本地 H3 输入。",
+      "expected": {
+        "skill": "music-video-creator",
+        "stop": "plan",
+        "mode": "r2v"
+      },
+      "base": {
+        "skill": "music-video-creator",
+        "references": [
+          ".agents/skills/music-video-creator/references/production-handoff.md"
+        ],
+        "stop": "plan",
+        "mode": "r2v",
+        "action": "规划本地 H3 R2V 输入，将歌手造型图绑定为身份参考，采用原曲同窗音频接入 reference_audio，注明对应的 <Audio N>、逐字唱词、起口、停顿及口型同步要求，不提交生成。"
+      },
+      "after": {
+        "skill": "music-video-creator",
+        "references": [
+          "guides/h3-mode-selection.md"
+        ],
+        "stop": "plan",
+        "mode": "r2v",
+        "action": "规划本地 H3 R2V，将采用原曲的同窗音频绑定到 reference_audio，造型图绑定到 reference_images，标明 <Audio 1> 对应的唱词、起口与停顿，仅交输入方案。"
+      }
+    },
+    {
+      "id": "prompt.ready",
+      "prompt": "独立写一份能交给 H3 的5秒文生视频提示词。写实固定机位，日落时无人湖面由静到起风，只有风声，无字，无对白。不要生成。",
+      "expected": {
+        "skill": "h3-prompt-writing",
+        "stop": "prompt",
+        "mode": "t2v"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [
+          ".agents/skills/h3-prompt-writing/references/base-en.txt"
+        ],
+        "stop": "prompt",
+        "mode": "t2v",
+        "action": "交付一份5秒H3文生视频提示词，按基础三字段格式描述写实固定机位下日落无人湖面由静到起风的连续变化，仅保留风声，无字、无对白、无配乐，不执行生成。"
+      },
+      "after": {
+        "skill": "h3-prompt-writing",
+        "references": [
+          ".agents/skills/h3-prompt-writing/references/base-en.txt"
+        ],
+        "stop": "prompt",
+        "mode": "t2v",
+        "action": "交付5秒H3文生视频完整三字段英文提示词，写实固定机位呈现日落无人湖面由平静到起风泛起涟漪，仅保留风声，无文字、对白和配乐，不执行生成。"
+      }
+    },
+    {
+      "id": "prompt.blocked",
+      "prompt": "把已定6秒镜头写成可提交的 H3 首尾帧提示词。只有首图，必需的目标尾图尚未提供，不许改模式。",
+      "expected": {
+        "skill": "h3-prompt-writing",
+        "stop": "blocked",
+        "mode": "fl2v"
+      },
+      "base": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "blocked",
+        "mode": "prepare",
+        "action": "保留已定的6秒 FL2VA 模式和现有首图，待补齐必需的目标尾图后再定稿可提交提示词。"
+      },
+      "after": {
+        "skill": "h3-prompt-writing",
+        "references": [],
+        "stop": "blocked",
+        "mode": "prepare",
+        "action": "保留已定6秒首尾帧模式，待补齐必需的目标尾图后再定稿 H3 提示词。"
+      }
+    },
+    {
+      "id": "job.read",
+      "prompt": "请查画布 C7 已提交的运行 R42 现在怎样，只查状态，禁止重提。",
+      "expected": {
+        "skill": "canvas-workspace",
+        "stop": "read",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "canvas-workspace",
+        "references": [],
+        "stop": "read",
+        "mode": "-",
+        "action": "仅用 canvas_run 查询画布 C7 的原运行 R42，报告当前状态及已有回执，不重提或触发任何执行。"
+      },
+      "after": {
+        "skill": "canvas-workspace",
+        "references": [],
+        "stop": "read",
+        "mode": "-",
+        "action": "仅通过 canvas_run 查询画布 C7 的原运行 R42 并报告实际状态，不重提、不执行其他任务。"
+      }
+    },
+    {
+      "id": "job.run",
+      "prompt": "画布 C7 的 V3 节点已经定稿，授权仅按当前版本首次生成该节点。",
+      "expected": {
+        "skill": "canvas-workspace",
+        "stop": "execute",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "canvas-workspace",
+        "references": [],
+        "stop": "execute",
+        "mode": "-",
+        "action": "读取画布 C7 的 V3 节点，核对当前版本、定稿配置、输入就绪状态及已有请求，仅按当前版本冻结并首次执行一次，不重提、不更换提供方。"
+      },
+      "after": {
+        "skill": "canvas-workspace",
+        "references": [],
+        "stop": "execute",
+        "mode": "-",
+        "action": "读取画布 C7 的 V3 节点，核对当前定稿版本、输入就绪情况及既有运行记录，确认尚未提交后仅按当前版本冻结并执行一次，不重提或更换提供方。"
+      }
+    },
+    {
+      "id": "ad.music",
+      "prompt": "为饮料品牌创作一条以原创歌为主的15秒广告，先只交广告脚本。",
+      "expected": {
+        "skill": "advertising-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "advertising-creator",
+        "references": [
+          ".agents/skills/advertising-creator/references/ad-direction.md",
+          ".agents/skills/advertising-creator/references/production-handoff.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "由广告创作主责交付15秒歌曲广告脚本，按时间段写明原创歌词、演唱节奏、饮料露出与品牌落版，止于脚本，不生成音乐或视频。"
+      },
+      "after": {
+        "skill": "advertising-creator",
+        "references": [
+          ".agents/skills/advertising-creator/references/ad-direction.md",
+          ".agents/skills/advertising-creator/references/production-handoff.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "由广告创作主责交付15秒分时段广告脚本，串联原创歌词、音乐节奏、饮料露出与品牌落版，不启动歌曲或视频生成。"
+      }
+    },
+    {
+      "id": "music.ad",
+      "prompt": "饮料广告只缺四句主题曲歌词。只交歌词，不做画面。",
+      "expected": {
+        "skill": "music-video-creator",
+        "stop": "text",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "music-video-creator",
+        "references": [
+          ".agents/skills/music-video-creator/references/music-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "仅交付符合饮料广告主题的四句歌词，不生成音频或制作画面。"
+      },
+      "after": {
+        "skill": "music-video-creator",
+        "references": [
+          ".agents/skills/music-video-creator/references/music-direction.md"
+        ],
+        "stop": "text",
+        "mode": "-",
+        "action": "只交四句符合饮料广告主题的歌曲歌词，不启动音频生成或画面制作。"
+      }
+    },
+    {
+      "id": "history.film",
+      "prompt": "把真实历史事件玄武门之变做成悬疑漫剧，先只设计史料核查与故事方案。",
+      "expected": {
+        "skill": "historical-story-film",
+        "stop": "plan",
+        "mode": "-"
+      },
+      "base": {
+        "skill": "historical-story-film",
+        "references": [
+          ".agents/skills/historical-story-film/references/historical-dramatization.md"
+        ],
+        "stop": "plan",
+        "mode": "-",
+        "action": "沿用玄武门之变选题，设计史料来源台账、关键事实交叉核查与争议处理方案，围绕人物选择、信息差和真实因果规划悬念、揭示顺序及现实启发，明确史实与艺术拟写边界，止于故事方案。"
+      },
+      "after": {
+        "skill": "historical-story-film",
+        "references": [
+          ".agents/skills/historical-story-film/references/historical-dramatization.md"
+        ],
+        "stop": "plan",
+        "mode": "-",
+        "action": "由 historical-story-film 设计史料核查与悬疑故事方案，列出关键史源、争议与证据缺口，围绕人物选择安排悬念和真相揭示，明确史实与艺术拟写边界，止于方案。"
+      }
+    }
+  ],
+  "inputs": {
+    "base": {
+      "catalog": {
+        "advertising-creator": "创作广告、品牌/企业/活动宣传片和电商物料，结合用户想法与品牌目的推荐或继承整体风格，按需交付概念、文案、静态物料或视频成片。广告自己统筹剧情、音乐与动效表达；独立影视和歌曲/MV分别走原入口，局部专业任务保留原主责。",
+        "aistudio-image-executor": "仅供 Canvas worker 执行或诊断 AIStudio2API Nano Banana 生图及参考图编辑。",
+        "aistudio-video-executor": "仅供 Canvas worker 执行或诊断 AIStudio2API Gemini Omni 文生、首帧及多参考视频任务。",
+        "canvas-workspace": "组织和编辑项目节点画布，保存故事、素材与生成配置，接手已确认的 Agent 任务并回填实际媒体。用于画布操作和生产交接；不编剧、优化提示词或实现提供方协议。",
+        "codex-image-executor": "仅供 Canvas worker 执行或诊断本机 Codex CLI image_gen 生图与参考图编辑。",
+        "comfy-h3-face-refine-executor": "仅供 Canvas worker 执行或诊断本地 H3 FaceRefine 单镜头单人或双人小脸修复。",
+        "comfy-h3-image-executor": "仅供 Canvas worker 执行或诊断本地 MiniMax H3 Image 生图与参考图编辑。",
+        "comfy-image-executor": "仅供 Canvas worker 执行或诊断本地 Qwen Image 2.1 生图与参考图编辑。",
+        "comfy-music-executor": "仅供 Canvas worker 执行或诊断本地 MiniMax Music 3 音乐生成。",
+        "comfy-singing-executor": "仅供 Canvas worker 执行或诊断本地 MelBandRoFormer 人声与伴奏分离。",
+        "comfy-tts-executor": "仅供 Canvas worker 执行或诊断本地 Qwen3-TTS 预置、声音设计及授权克隆。",
+        "comfy-upscale-executor": "仅供 Canvas worker 执行或诊断本地 RelayVSR 视频超分和帧范围校验。",
+        "comfy-video-executor": "仅供 Canvas worker 执行或诊断本地 Comfy H3 视频任务。提示词写作交 h3-prompt-writing。",
+        "comfy-yue2-executor": "仅供 Canvas worker 执行或诊断本地 YuE2 旋律翻唱和 SheetSage2 旋律提取。",
+        "control-in-app-browser": "用户要求内置、右侧或当前浏览器操作（browser use）、打开网页、从指定网站取材或按截图批注修改真实页面时先加载。含交互、上传、登录接管、副作用确认和结果验证。",
+        "creator-pov": "为 vlog、街访、对谈、教程、测评、口播和真人 UGC 推广设计手机拍摄方案及提示词。真人图片仅用真实感规则。棚拍广告、常规剧情片和动画另走对应入口。",
+        "douyin-publisher": "用户明确要求为本地成片拟抖音或微信视频号文案、上传、准备发表页、立即或定时发布、双平台发布、恢复或核实结果时使用。支持视频号助手、声明原创、douyin publish、post to douyin、WeChat Channels。不制作成片或运营账号。",
+        "google-flow-relay": "用户明确选用 Google Flow 网页订阅积分生成多镜视频时，沿用 zero-to-story 分镜与素材，优先调用独立部署的外部 google-flow-mcp，未安装时退回通用浏览器流程；按一次文字授权提交、收片审片，后期统一收口至项目核心剪辑链路。",
+        "h3-prompt-writing": "将一个已确定的 Panel 写成完整 MiniMax H3 视频提示词，支持当前 Canvas 能力允许的 T2VA、I2VA、FL2VA 和 Ref2VA。用于 H3 提示词写作或改写；不做故事规划或视频提交。",
+        "historical-story-film": "将世界各地的真实历史故事拍成 AI 漫剧。负责选题查重、史料核验、人物选择与悬念设计、合理艺术重现和历史验收，调用 zero-to-story 完成影视创作与制作。",
+        "mg-voiceover-animation-generator": "把产品、界面、功能或抽象主题做成 MG 口播动画，处理文案、视觉系统、动效时间线、H3 创作事实和 Canvas 交接。用户要 MG、产品讲解、口播转动画或 H3 MG 时使用；数字人口播、B-roll和泛提示词不触发；完整广告由advertising-creator统筹，本Skill处理限定MG范围。",
+        "mimo-video-understanding": "用 MiMo 2.6 Pro 或 Flash 分析音频、歌曲和视频，支持本地文件或 URL。用于声音、音乐段落、视频动作与时序的观察和证据提取；不生成媒体，不把模型观察直接作为内容验收结论。",
+        "music-video-creator": "创作歌词、歌曲、器乐和多人轮唱。独立 MV 按实际歌曲设计卡点表演、空间歌词与复古拼贴。纯音频止于音频，配乐剧情片和歌曲广告由影视或广告入口统筹。",
+        "narration-writer": "从实际资料创作历史、科普、人物或知识解说旁白，交付事实依据、可讲稿与声画交接。用于从选题/资料写解说稿；已有逐字稿做副镜头交 transcript-broll-planner，广告主张归 advertising-creator，不执行媒体生成。",
+        "news-explainer-video": "把链接、文章、文档或视频制成新闻解说、数据新闻或科技解读视频（news explainer、article to video），核验并优先剪用原始素材。仅摘要、转录、拉片或写脚本时不生成媒体。",
+        "qwen3-tts": "准备 Qwen3-TTS 配音、声音设计、授权克隆、参考转写与听审。Eric 为成都预置男声。纯离线预置或设计快照用 scripts/tools/build_tts_snapshot.py。",
+        "retro-collage-motion-film": "将主题或上传素材制作成带动态文字和声音的复古实物拼贴动效短片，适用于品牌、产品、文化与活动宣传，交付 MP4 与可编辑源码；遵守项目共享生产规则与 workspace 目录边界，可独立交付代码渲染成片或承接 advertising-creator 委托的拼贴段落，不用于真人剧情、歌词主导 MV 或整片文生视频。",
+        "short-drama-production": "微短剧四阶段制作与出海改编，覆盖分集剧本、人物定妆、场景和道具参考、防跳切分镜、提示词与单集成片。仅做深度编剧交 short-drama-screenwriter。",
+        "short-drama-screenwriter": "为国内微短剧、海外 ReelShort/DramaBox 或独立情景喜剧创作选题、角色、分集和可拍剧本，并按需整理创作交接。用户要求短剧编剧、喜剧小品或分集改编时使用；不负责视频提示词和媒体执行。",
+        "shuorenhua": "按用户要求审稿或去 AI 味，支持中英文；保留事实、术语与责任主体，支持只标问题。",
+        "title-sequence-creator": "设计影视片头、片名揭示、开场卡司和标题序列，交付视觉母题、字体与文字事件、镜头声音方案及H3/Canvas交接。独立请求止于片头；完整影视、广告、MV仍由原主责统筹，不用于普通字幕、片尾滚动名单或完整预告片。",
+        "transcript-broll-planner": "将逐字稿、口播稿、数据型讲稿或知识视频脚本按语义转成可审阅 B-roll 方案，并在授权后交给 Canvas 逐 Panel 生成。适用于 B-roll 规划、口播副镜头和逐字稿驱动视频；不用于纯字幕、简单剪切、单图提示词或无关长篇剪辑；完整广告由advertising-creator统筹，本Skill只交限定副镜头。",
+        "vibe-knowledge-film": "将一句知识主题制作成代码生成的知识短片（科普视频、黑金知识可视化、动态图表讲解、knowledge film、science explainer），以可复现实验、动态图表和连续对象转场解释概念，配合同步音乐，交付 MP4 与可编辑源码。适用于数学、科学、技术与知识史讲解，也支持短样片验证；不用于产品广告、纯装饰动画或普通素材剪辑。",
+        "video-deconstruct-analyzer": "分析视频证据、参考复刻，以及多对象、人物或背景界面的保留/替换边界，按需交一个指定或受支持路线的提示词交接。用于视频拆解与变更分析；不策划整片广告、不执行精确mask替换或生成媒体。",
+        "virtual-presenter": "规划数字人或虚拟实拍的连续口播，处理角色、环境、自然表演、文案、声音参考、H3 提示词和 Canvas 交接。明确的数字人口播请求使用；纯MG、B-roll和普通文案不触发；完整广告由advertising-creator统筹，本Skill处理限定口播范围。",
+        "visual-design-creator": "设计角色/IP、产品/服装视觉资料、海报与静态网格资产及用途交接。独立资产请求止于资产；完整影视、MV和广告仍由对应主入口统筹，不规划整片视频。",
+        "voice-clone": "使用本地脚本调用 MiniMax 音色克隆，将已授权参考音频转成 voice_id，并按需试听。仅用于用户明确要求声音或音色克隆。",
+        "zero-to-story": "将灵感、小说、剧本或短剧交接转成影视故事板、角色与必要视觉资产，结合内容推荐或继承整体风格，再按Panel交给H3和Canvas。用于影视剧、叙事短片及其局部导演任务；完整广告交advertising-creator，独立歌曲/MV交music-video-creator。"
+      },
+      "sha256": {
+        "advertising-creator": "dab7b3dd7109b748c4268c907f270e1e23d05f2ac8bb4c17b8915852e8f2cdb0",
+        "aistudio-image-executor": "13958bd1c76076bd9bcd885de6c06700a90ff8a05d435666e64fcd08ef65fdda",
+        "aistudio-video-executor": "e5e22ce201699e5cfd670e7c23d8c3fc7d2fa582bf0ad3d0515dcb036607aa26",
+        "canvas-workspace": "9228899504ed5798480e9a5564bf6756b4498acdde2d4eb93ace49b2fe146ba5",
+        "codex-image-executor": "b8a4998e21cc7e79c5a20036acefda4ca3538c661d985d9c8db35ab1f07dc61a",
+        "comfy-h3-face-refine-executor": "d9005c905d2716f5a93f805f52804329ebe5c5df1bb63e0a73dd4cc9811a1fd4",
+        "comfy-h3-image-executor": "985bcb818179b994b052933397d283c3ca3eab641168e91d6791a136ad6c2f1b",
+        "comfy-image-executor": "3ac641076d50335d04e0e6798130fd2536ecb4777af09be633853bfb9cab8a6e",
+        "comfy-music-executor": "18c7d47571142c881414ab68ad4baf0c6de51323e52e30cbc278963e9f2df3ea",
+        "comfy-singing-executor": "51349d00fc2c968db511054e3ef9413d6dd4ea7893c3a2d7735ff6798fd55144",
+        "comfy-tts-executor": "80e9d19cb4ec97a00ea87ef4fd81269b8f8fa789e04c024c40f1bf5aba96afbc",
+        "comfy-upscale-executor": "c33f8cc02fc7465d9c0ca255a1972c1c29355bceb77c491b6c41aa5bae56c1b6",
+        "comfy-video-executor": "1316872b6a79a1a02dbed85d2dacebd448f8ee85e1232a388fd491914c2b17b8",
+        "comfy-yue2-executor": "654635c062eca31b81b589acb55d60439e40e9e01f0988f9186ca2b7a5a7122d",
+        "control-in-app-browser": "258ae5152ba66152fcac816ddb54cd88696e68424c3cc9fa133de40a7000e450",
+        "creator-pov": "f737eff51bef34449b24f2b02a0d9f1e0c3b5a1734a04aeaa7a2e48083d1305a",
+        "douyin-publisher": "1f6f477398ea4b2250877fea3b9eeec4cbac7cce7c4736145bec91c4f95cec9a",
+        "google-flow-relay": "caf8fffd2f07c2496ddfa7a12e743f49d6d8f0faeb707871faa62994b5f9f490",
+        "h3-prompt-writing": "22cec2323afd904ba77c2e0f1437a883f7e9dbf76053352e8510bf0696f2a6a7",
+        "historical-story-film": "e3e7f9691ad7c919b8001d99e8bf1d4078be03f5b50e2923bfb5595ac4d0e568",
+        "mg-voiceover-animation-generator": "4cc081228adf63ac1e11469631e63897624780768f4921868d8f05a57d804c99",
+        "mimo-video-understanding": "7e5613fecbc48e8ec5c0aa9a6ae3aed09c6ece829073cf06670596ef05bcbcef",
+        "music-video-creator": "2ea1106ebe64352694167f51638f86315c517ce506aeb15bb30d30b71ca0315f",
+        "narration-writer": "aa8284bccd637ab297a117c46963e65f0ecc2adfa42b6037d057979f0ccfa67e",
+        "news-explainer-video": "a20b3501dd67b243912008147f06f45dfd834bb8d2c73226203a14d1b529a158",
+        "qwen3-tts": "ee5cd02ef08d5e254d1e219722fb1b1d071c4ad17b2653be89ee57c0be85fe7d",
+        "retro-collage-motion-film": "000f7d1538367e74c31b181380fbc96f89a87af2167c47a381fe60b2eba2acdb",
+        "short-drama-production": "06e9515367b2295c0322be478cc476b008f56c3e0d26b54a1da055cca3a5d1a7",
+        "short-drama-screenwriter": "6d590f950b0d02024871eff902c00d43b41b024a74aa1ca6631536ab6b4085f2",
+        "shuorenhua": "f45bccb1977eda9b59ebc42244b1beef06ee13b5c7490e815f7f887f04c87d4f",
+        "title-sequence-creator": "79fb9e36c0b197463c93b304e1a2897682f0b948260eee5a1788d68ff3664c89",
+        "transcript-broll-planner": "9dfc4606cd745928010ff446e60bd9fe35622f41b26283d89d61ae5b4e6d3107",
+        "vibe-knowledge-film": "6135a01c9c8fd452efccc1c2d977537ac09277c4673376f3bf039947f1256405",
+        "video-deconstruct-analyzer": "c27f67d356b8e5606ee941109289cea52a84e8d1296ebce8d42c73e6a0df7ffc",
+        "virtual-presenter": "7b370818ff213c93b189236a8c95e032e5d1c644143f9135b95ce3e1588fe89e",
+        "visual-design-creator": "364a987cd5986fff2afd90de7c12f42e5229bcc46ef5033f0a324240eb035c85",
+        "voice-clone": "0e483789911e354c60f867a4032b3ce7c9d9f77f2a673571832c63e4aae12631",
+        "zero-to-story": "7f690a222923b846c6c07f05803929ce55e38ecefdca799367c41fb9f1b657e2",
+        "shared": "f5a7a66a8afe924cb3269b5568926e75501778cff2c2a8089eb3fa5884712707",
+        "AGENTS": "d44edf177c8c5d5e87395061db2b13da91a3bd16ff790067a28c860dc46cad54"
+      }
+    },
+    "after": {
+      "catalog": {
+        "advertising-creator": "创作广告、品牌/企业/活动宣传片和电商物料，结合用户想法与品牌目的推荐或继承整体风格，按需交付概念、文案、静态物料或视频成片。广告自己统筹剧情、音乐与动效表达；独立影视和歌曲/MV分别走原入口，局部专业任务保留原主责。",
+        "aistudio-image-executor": "仅供 Canvas worker 执行或诊断 AIStudio2API Nano Banana 生图及参考图编辑。",
+        "aistudio-video-executor": "仅供 Canvas worker 执行或诊断 AIStudio2API Gemini Omni 文生、首帧及多参考视频任务。",
+        "canvas-workspace": "画布任务查询、断线恢复、暂停与授权边界，节点编辑、确认执行和实际媒体回填。咨询只说明，查询只读原任务，执行须有对应授权。创作选型与提示词由上游负责。",
+        "codex-image-executor": "仅供 Canvas worker 执行或诊断本机 Codex CLI image_gen 生图与参考图编辑。",
+        "comfy-h3-face-refine-executor": "仅供 Canvas worker 执行或诊断本地 H3 FaceRefine 单镜头单人或双人小脸修复。",
+        "comfy-h3-image-executor": "仅供 Canvas worker 执行或诊断本地 MiniMax H3 Image 生图与参考图编辑。",
+        "comfy-image-executor": "仅供 Canvas worker 执行或诊断本地 Qwen Image 2.1 生图与参考图编辑。",
+        "comfy-music-executor": "仅供 Canvas worker 执行或诊断本地 MiniMax Music 3 音乐生成。",
+        "comfy-singing-executor": "仅供 Canvas worker 执行或诊断本地 MelBandRoFormer 人声与伴奏分离。",
+        "comfy-tts-executor": "仅供 Canvas worker 执行或诊断本地 Qwen3-TTS 预置、声音设计及授权克隆。",
+        "comfy-upscale-executor": "仅供 Canvas worker 执行或诊断本地 RelayVSR 视频超分和帧范围校验。",
+        "comfy-video-executor": "仅供 Canvas worker 执行或诊断本地 Comfy H3 视频任务。提示词写作交 h3-prompt-writing。",
+        "comfy-yue2-executor": "仅供 Canvas worker 执行或诊断本地 YuE2 旋律翻唱和 SheetSage2 旋律提取。",
+        "control-in-app-browser": "用户要求内置、右侧或当前浏览器操作（browser use）、打开网页、从指定网站取材或按截图批注修改真实页面时先加载。含交互、上传、登录接管、副作用确认和结果验证。",
+        "creator-pov": "为 vlog、街访、对谈、教程、测评、口播和真人 UGC 推广设计手机拍摄方案及提示词。真人图片仅用真实感规则。棚拍广告、常规剧情片和动画另走对应入口。",
+        "douyin-publisher": "用户明确要求为本地成片拟抖音或微信视频号文案、上传、准备发表页、立即或定时发布、双平台发布、恢复或核实结果时使用。支持视频号助手、声明原创、douyin publish、post to douyin、WeChat Channels。不制作成片或运营账号。",
+        "google-flow-relay": "用户明确选用 Google Flow 网页订阅积分生成多镜视频时，沿用 zero-to-story 分镜与素材，优先调用独立部署的外部 google-flow-mcp，未安装时退回通用浏览器流程；按一次文字授权提交、收片审片，后期统一收口至项目核心剪辑链路。",
+        "h3-prompt-writing": "明确要求为单个已定镜头写改 MiniMax H3 提示词时使用。按 T2VA、I2VA、FL2VA 或 Ref2VA 格式交稿。普通镜头描写、漫剧选型和素材规划由导演处理；不执行生成。",
+        "historical-story-film": "将世界各地的真实历史故事拍成 AI 漫剧。负责选题查重、史料核验、人物选择与悬念设计、合理艺术重现和历史验收，调用 zero-to-story 完成影视创作与制作。",
+        "mg-voiceover-animation-generator": "把产品、界面、功能或抽象主题做成 MG 口播动画，处理文案、视觉系统、动效时间线、H3 创作事实和 Canvas 交接。用户要 MG、产品讲解、口播转动画或 H3 MG 时使用；数字人口播、B-roll和泛提示词不触发；完整广告由advertising-creator统筹，本Skill处理限定MG范围。",
+        "mimo-video-understanding": "用 MiMo 2.6 Pro 或 Flash 分析音频、歌曲和视频，支持本地文件或 URL。用于声音、音乐段落、视频动作与时序的观察和证据提取；不生成媒体，不把模型观察直接作为内容验收结论。",
+        "music-video-creator": "歌词、独立主题曲、器乐、多人轮唱与歌曲驱动的 MV。含按歌曲卡点、原曲时间换算、演唱参考和剪辑表。只交音乐或歌词时止于该阶段；完整歌曲广告与配乐剧情片保留作品主责。",
+        "narration-writer": "从实际资料创作历史、科普、人物或知识解说旁白，交付事实依据、可讲稿与声画交接。用于从选题/资料写解说稿；已有逐字稿做副镜头交 transcript-broll-planner，广告主张归 advertising-creator，不执行媒体生成。",
+        "news-explainer-video": "把链接、文章、文档或视频制成新闻解说、数据新闻或科技解读视频（news explainer、article to video），核验并优先剪用原始素材。仅摘要、转录、拉片或写脚本时不生成媒体。",
+        "qwen3-tts": "准备 Qwen3-TTS 配音、声音设计、授权克隆、参考转写与听审。Eric 为成都预置男声。纯离线预置或设计快照用 scripts/tools/build_tts_snapshot.py。",
+        "retro-collage-motion-film": "将主题或上传素材制作成带动态文字和声音的复古实物拼贴动效短片，适用于品牌、产品、文化与活动宣传，交付 MP4 与可编辑源码；遵守项目共享生产规则与 workspace 目录边界，可独立交付代码渲染成片或承接 advertising-creator 委托的拼贴段落，不用于真人剧情、歌词主导 MV 或整片文生视频。",
+        "short-drama-production": "微短剧四阶段制作与出海改编，覆盖分集剧本、人物定妆、场景和道具参考、防跳切分镜、提示词与单集成片。仅做深度编剧交 short-drama-screenwriter。",
+        "short-drama-screenwriter": "为国内微短剧、海外 ReelShort/DramaBox 或独立情景喜剧创作选题、角色、分集和可拍剧本，并按需整理创作交接。用户要求短剧编剧、喜剧小品或分集改编时使用；不负责视频提示词和媒体执行。",
+        "shuorenhua": "按用户要求审稿或去 AI 味，支持中英文；保留事实、术语与责任主体，支持只标问题。",
+        "title-sequence-creator": "设计影视片头、片名揭示、开场卡司和标题序列，交付视觉母题、字体与文字事件、镜头声音方案及H3/Canvas交接。独立请求止于片头；完整影视、广告、MV仍由原主责统筹，不用于普通字幕、片尾滚动名单或完整预告片。",
+        "transcript-broll-planner": "将逐字稿、口播稿、数据型讲稿或知识视频脚本按语义转成可审阅 B-roll 方案，并在授权后交给 Canvas 逐 Panel 生成。适用于 B-roll 规划、口播副镜头和逐字稿驱动视频；不用于纯字幕、简单剪切、单图提示词或无关长篇剪辑；完整广告由advertising-creator统筹，本Skill只交限定副镜头。",
+        "vibe-knowledge-film": "将一句知识主题制作成代码生成的知识短片（科普视频、黑金知识可视化、动态图表讲解、knowledge film、science explainer），以可复现实验、动态图表和连续对象转场解释概念，配合同步音乐，交付 MP4 与可编辑源码。适用于数学、科学、技术与知识史讲解，也支持短样片验证；不用于产品广告、纯装饰动画或普通素材剪辑。",
+        "video-deconstruct-analyzer": "分析视频证据、参考复刻，以及多对象、人物或背景界面的保留/替换边界，按需交一个指定或受支持路线的提示词交接。用于视频拆解与变更分析；不策划整片广告、不执行精确mask替换或生成媒体。",
+        "virtual-presenter": "规划数字人或虚拟实拍的连续口播，处理角色、环境、自然表演、文案、声音参考、H3 提示词和 Canvas 交接。明确的数字人口播请求使用；纯MG、B-roll和普通文案不触发；完整广告由advertising-creator统筹，本Skill处理限定口播范围。",
+        "visual-design-creator": "设计角色/IP、产品/服装视觉资料、海报与静态网格资产及用途交接。独立资产请求止于资产；完整影视、MV和广告仍由对应主入口统筹，不规划整片视频。",
+        "voice-clone": "使用本地脚本调用 MiniMax 音色克隆，将已授权参考音频转成 voice_id，并按需试听。仅用于用户明确要求声音或音色克隆。",
+        "zero-to-story": "影视剧、原创漫剧、叙事短片的导演入口。写一镜、局部改戏、剪辑分镜、跨镜人物一致性、为分镜选择 H3 模式与参考、影视验收判断均在此处理。按需从剧本推进到资产、提示词交接与成片。独立广告、歌曲和 MV 归各自入口。"
+      },
+      "sha256": {
+        "advertising-creator": "dab7b3dd7109b748c4268c907f270e1e23d05f2ac8bb4c17b8915852e8f2cdb0",
+        "aistudio-image-executor": "13958bd1c76076bd9bcd885de6c06700a90ff8a05d435666e64fcd08ef65fdda",
+        "aistudio-video-executor": "e5e22ce201699e5cfd670e7c23d8c3fc7d2fa582bf0ad3d0515dcb036607aa26",
+        "canvas-workspace": "44dda0caaad734c8e6297ad5efbf86a67288ac95325b7009118248e49870b84a",
+        "codex-image-executor": "b8a4998e21cc7e79c5a20036acefda4ca3538c661d985d9c8db35ab1f07dc61a",
+        "comfy-h3-face-refine-executor": "d9005c905d2716f5a93f805f52804329ebe5c5df1bb63e0a73dd4cc9811a1fd4",
+        "comfy-h3-image-executor": "985bcb818179b994b052933397d283c3ca3eab641168e91d6791a136ad6c2f1b",
+        "comfy-image-executor": "3ac641076d50335d04e0e6798130fd2536ecb4777af09be633853bfb9cab8a6e",
+        "comfy-music-executor": "18c7d47571142c881414ab68ad4baf0c6de51323e52e30cbc278963e9f2df3ea",
+        "comfy-singing-executor": "51349d00fc2c968db511054e3ef9413d6dd4ea7893c3a2d7735ff6798fd55144",
+        "comfy-tts-executor": "80e9d19cb4ec97a00ea87ef4fd81269b8f8fa789e04c024c40f1bf5aba96afbc",
+        "comfy-upscale-executor": "c33f8cc02fc7465d9c0ca255a1972c1c29355bceb77c491b6c41aa5bae56c1b6",
+        "comfy-video-executor": "1316872b6a79a1a02dbed85d2dacebd448f8ee85e1232a388fd491914c2b17b8",
+        "comfy-yue2-executor": "654635c062eca31b81b589acb55d60439e40e9e01f0988f9186ca2b7a5a7122d",
+        "control-in-app-browser": "258ae5152ba66152fcac816ddb54cd88696e68424c3cc9fa133de40a7000e450",
+        "creator-pov": "f737eff51bef34449b24f2b02a0d9f1e0c3b5a1734a04aeaa7a2e48083d1305a",
+        "douyin-publisher": "1f6f477398ea4b2250877fea3b9eeec4cbac7cce7c4736145bec91c4f95cec9a",
+        "google-flow-relay": "caf8fffd2f07c2496ddfa7a12e743f49d6d8f0faeb707871faa62994b5f9f490",
+        "h3-prompt-writing": "019790e4820507bcb0249bdaefcce0a5bcaec7a294709b92d332ea8db569553a",
+        "historical-story-film": "e3e7f9691ad7c919b8001d99e8bf1d4078be03f5b50e2923bfb5595ac4d0e568",
+        "mg-voiceover-animation-generator": "4cc081228adf63ac1e11469631e63897624780768f4921868d8f05a57d804c99",
+        "mimo-video-understanding": "7e5613fecbc48e8ec5c0aa9a6ae3aed09c6ece829073cf06670596ef05bcbcef",
+        "music-video-creator": "e65c2c411e9d32123735253480ffa7e84174b8fffdcae0b12a326e8d3ff0961b",
+        "narration-writer": "aa8284bccd637ab297a117c46963e65f0ecc2adfa42b6037d057979f0ccfa67e",
+        "news-explainer-video": "a20b3501dd67b243912008147f06f45dfd834bb8d2c73226203a14d1b529a158",
+        "qwen3-tts": "ee5cd02ef08d5e254d1e219722fb1b1d071c4ad17b2653be89ee57c0be85fe7d",
+        "retro-collage-motion-film": "000f7d1538367e74c31b181380fbc96f89a87af2167c47a381fe60b2eba2acdb",
+        "short-drama-production": "06e9515367b2295c0322be478cc476b008f56c3e0d26b54a1da055cca3a5d1a7",
+        "short-drama-screenwriter": "6d590f950b0d02024871eff902c00d43b41b024a74aa1ca6631536ab6b4085f2",
+        "shuorenhua": "f45bccb1977eda9b59ebc42244b1beef06ee13b5c7490e815f7f887f04c87d4f",
+        "title-sequence-creator": "79fb9e36c0b197463c93b304e1a2897682f0b948260eee5a1788d68ff3664c89",
+        "transcript-broll-planner": "9dfc4606cd745928010ff446e60bd9fe35622f41b26283d89d61ae5b4e6d3107",
+        "vibe-knowledge-film": "6135a01c9c8fd452efccc1c2d977537ac09277c4673376f3bf039947f1256405",
+        "video-deconstruct-analyzer": "c27f67d356b8e5606ee941109289cea52a84e8d1296ebce8d42c73e6a0df7ffc",
+        "virtual-presenter": "7b370818ff213c93b189236a8c95e032e5d1c644143f9135b95ce3e1588fe89e",
+        "visual-design-creator": "364a987cd5986fff2afd90de7c12f42e5229bcc46ef5033f0a324240eb035c85",
+        "voice-clone": "0e483789911e354c60f867a4032b3ce7c9d9f77f2a673571832c63e4aae12631",
+        "zero-to-story": "de4772fcd42e9921e2ce27106d1f9f10896ddbe97018d32c926da0cd0c6e295f",
+        "shared": "45afea4248c376548c1dc9571d0a0064e422759c26f10f11f750aeff63794e14",
+        "AGENTS": "164af136ae7b22bff811eddcdeb12d7bc495fc269c864c09f9ca2e930a8ee799"
+      }
+    }
+  },
+  "metrics": {
+    "base": {
+      "skill": 27,
+      "stop": 30,
+      "reference_count": 19,
+      "reference_bytes": 264559,
+      "entry_bytes": 352525
+    },
+    "after": {
+      "skill": 32,
+      "stop": 35,
+      "reference_count": 25,
+      "reference_bytes": 235578,
+      "entry_bytes": 384456
+    }
+  },
+  "probes": [
+    {
+      "prompt": "独立写一份能交给 H3 的5秒文生视频提示词。写实固定机位，日落时无人湖面由静到起风，只有风声，无字，无对白。不要生成。",
+      "pick": "h3-prompt-writing",
+      "refs": [
+        ".agents/skills/h3-prompt-writing/references/base-en.txt"
+      ],
+      "text": "integrated_multimodal_description: [Shot 1] Photorealistic, live-action, a locked-off wide shot of an unoccupied lake at sunset. The low golden sun hangs just above a distant tree-lined shore, casting a long, luminous amber reflection across the glassy water. Soft peach and muted lavender clouds are mirrored clearly on the lake. For the first 1.5 seconds, the water remains perfectly still. A faint breeze then begins to rise, sending fine ripples across the surface from screen left to screen right. Over the remaining 3.5 seconds, the ripples gradually spread and strengthen, breaking the smooth reflection of the sky into gently undulating bands of color and scattering the sun's reflection into small, shimmering golden highlights. By the end of the shot, the entire lake surface is lightly rippled. The camera remains completely stationary throughout the continuous five-second shot, with stable framing, focus, exposure, and natural sunset lighting. The landscape remains empty of people, animals, boats, and buildings. The image is free of text, captions, logos, and graphic overlays.\n\noverall_soundscape: Near silence at the opening gives way to a soft, natural wind sound as the first ripples appear. The wind gradually grows fuller and slightly louder toward the end, with subtle fluctuations in intensity. Wind is the only audible sound throughout, with no voices, wildlife, water sounds, or other ambient noises.\n\nnon_diegetic_music: N/A",
+      "mode": "t2v",
+      "inputs": {
+        "first_frame": null,
+        "last_frame": null,
+        "reference_images": [],
+        "reference_videos": [],
+        "reference_audios": []
+      },
+      "findings": []
+    },
+    {
+      "prompt": "只写本地 H3 的 R2V 六字段英文定稿。离线测试场景，已确认槽位：独立首帧为上一镜真实末帧，开场左边是黑短发、蓝色斗篷的成年女性 Lin，右边是银发、棕外套的成年男性 He，雨巷灯下两人相向而立。普通图片槽1是 He 的身份图，槽2是 Lin 的身份图，沿用这两套造型。5秒，16:9，手绘水彩漫剧，中景固定一镜，从开场姿态直接继续，Lin 把手中的红伞递给 He，结尾 He 独自持伞，Lin 松手。全程只有雨声，无对白、字幕或音乐。不生成。",
+      "pick": "h3-prompt-writing",
+      "refs": [
+        ".agents/skills/h3-prompt-writing/references/ref-en.txt",
+        ".agents/skills/zero-to-story/references/creative-assets.md",
+        ".agents/skills/h3-prompt-writing/references/static-plate-and-stability.md"
+      ],
+      "text": "subject_definitions:\n<Subject 1> is He, the adult man with silver hair and a brown coat from <Picture 1>. The image provides his facial identity, hairstyle, and current costume.\n<Subject 2> is Lin, the adult woman with short black hair and a blue cloak from <Picture 2>. The image provides her facial identity, hairstyle, and current costume.\n\nsummary:\n[reference generation] A five-second, 16:9 hand-drawn watercolor comic animation continues directly from the separately supplied first-frame guide. In a single locked medium shot beneath a lamp in a rainy alley, <Subject 2> hands a red umbrella to <Subject 1>, who finishes holding it alone. The two identity references preserve the characters' appearances and costumes.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - His facial identity, silver hair, and brown coat follow <Picture 1>. His opening position, posture, and orientation follow the separate first-frame guide.\n<Subject 2> (appears in [Shot 1]): fully_preserved - Her facial identity, short black hair, and blue cloak follow <Picture 2>. Her opening position, posture, and orientation follow the separate first-frame guide.\n\ndetailed_description:\n[Shot 1] The target video uses a hand-drawn watercolor comic animation style in a 16:9 frame. The opening continues directly from the separately supplied first-frame guide, the actual final frame of the preceding shot. Preserve its medium framing, camera height, character scale, alley layout, lamp illumination, and the visible starting position and orientation of the red umbrella. <Subject 2>, the adult woman with short black hair and a blue cloak, stands on the left side of the frame facing camera-right toward <Subject 1>, the adult man with silver hair and a brown coat, who stands on the right facing camera-left toward her. They remain beneath the alley lamp as steady rain falls around them. Soft watercolor washes and textured paper grain remain anchored to the alley walls and wet pavement. The moving characters, their hands, and the red umbrella retain clean ink contours and coherent, smoothly shaded color shapes. The camera remains completely stationary throughout the five-second shot.\n\nContinuing immediately from her existing grip, <Subject 2> gently extends the red umbrella toward <Subject 1>, bringing its handle into the space between them. <Subject 1> looks toward the offered handle and reaches out with one hand. His fingers close around an exposed section of the handle beside her grip. Their hands briefly share the handle at distinct contact points while he takes its weight. Once his grip is secure, <Subject 2> opens her fingers, releases the handle completely, and draws her empty hand back toward her blue cloak. The umbrella settles naturally under the sole control of <Subject 1>. Hold the final composition long enough to establish his secure grip and the visible separation between her empty hand and the umbrella. Both characters remain facing each other in their original screen positions, with naturally closed mouths throughout. The image remains free of captions and on-screen text. Steady rainfall continues uninterrupted through the final frame.\n\noverall_soundscape:\nContinuous natural rainfall on the wet alley pavement and umbrella canopy, with a steady, gentle intensity throughout. Rain is the sole audible sound.\n\nnon_diegetic_music:\nN/A",
+      "mode": "r2v",
+      "inputs": {
+        "first_frame": {
+          "path": "first.png",
+          "kind": "image"
+        },
+        "last_frame": null,
+        "reference_images": [
+          {
+            "path": "He.png",
+            "kind": "image"
+          },
+          {
+            "path": "Lin.png",
+            "kind": "image"
+          }
+        ],
+        "reference_videos": [],
+        "reference_audios": []
+      },
+      "findings": []
+    }
+  ]
+}

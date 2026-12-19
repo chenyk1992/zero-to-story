@@ -167,21 +167,23 @@ python -m venv .venv/comfy-mcp
 | [Music 3](canvas-music.md) | `comfy-minimax-music` | 原生 `MiniMaxMusic3TextEncode`、`EmptyMiniMaxMusic3LatentAudio`，清单列出[能力声明](../.agents/skills/comfy-music-executor/capability.json)中的默认模型 |
 | [YuE2 翻唱](../.agents/skills/comfy-yue2-executor/SKILL.md) | `comfy-yue2-music` | 原生 YuE2 与 SheetSage2 节点，参照 [Comfy-Org/YuE2](https://huggingface.co/Comfy-Org/YuE2)，权重采用 CC BY-NC 4.0，商用须另行核实许可 |
 | [人声与伴奏分离](../.agents/skills/comfy-singing-executor/SKILL.md) | `comfy-singing` | 安装 [ComfyUI-MelBandRoFormer](https://github.com/kijai/ComfyUI-MelBandRoFormer)。按 `separator_model` 核对文件，默认 `models/diffusion_models/MelBandRoformer_fp16.safetensors` |
-| [SeedVR2 超分](../.agents/skills/comfy-upscale-executor/SKILL.md) | `comfy-upscale` | 除原生节点外还需 `CanvasSeedVR2BoundedUpscale`，仓库未分发该有界分窗节点，缺失仅影响本地超分 |
+| [RelayVSR 超分](../.agents/skills/comfy-upscale-executor/SKILL.md) | `comfy-upscale` | 除原生节点外还需 `CanvasRelayVSRUpscale`，放入 `custom_nodes/canvas-relayvsr`；权重按 `factor` 倍率成对准备，缺失节点或对应倍率文件只影响本地超分 |
 | [H3 局部修脸](../.agents/skills/comfy-h3-face-refine-executor/SKILL.md) | `comfy-h3-face-refine` | 安装 Carasibana 的 `ComfyUI-H3-FaceRefine`，接线适配提交 `d8521d14`。清单列出[执行器](../src/lfo/comfy/models/face_refine.py)的 H3 权重，另按插件说明准备 `face_yolov8m.pt` |
 
 ### 按能力列出模型文件
 
-在仓库根目录用项目解释器运行[只读清单工具](../scripts/tools/list_h3_models.py)。除人声与伴奏分离按表中路径核对外，用 `--provider` 选择表中的标识。下列示例分别列出 H3 多参考视频、Qwen 图片和音色克隆所需的文件。
+在仓库根目录用项目解释器运行[只读清单工具](../scripts/tools/list_h3_models.py)。除人声与伴奏分离按表中路径核对外，用 `--provider` 选择表中的标识。下列示例分别列出 H3 多参考视频、Qwen 图片、音色克隆和本地超分所需的文件。
 
 ```powershell
 ./.venv/Scripts/python.exe -B scripts/tools/list_h3_models.py --profile pika_flex_int8 --mode r2v
 ./.venv/Scripts/python.exe -B scripts/tools/list_h3_models.py --provider comfy-qwen-image
 ./.venv/Scripts/python.exe -B scripts/tools/list_h3_models.py --provider comfy-qwen-tts --mode clone
+./.venv/Scripts/python.exe -B scripts/tools/list_h3_models.py --provider comfy-upscale
 ```
 
 - 默认 `comfy` 按视频模板列出权重，省略 `--profile` 或 `--mode` 时合并相应选项。图片权重来自各自模板。
 - Qwen3-TTS 用 `--mode tts` 选预置音色、`design` 选声音设计、`clone` 选音色克隆。省略模式列出全部。每种模式都要准备完整的 1.7B 模型目录和独立 Tokenizer，清单包含[执行器预检](../src/lfo/comfy/models/qwen_tts.py)要求的文件。
+- `comfy-upscale` 按倍率成对准备，清单同时列出两档。`factor` 为 2 时用 `models/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors` 配 `models/vae/relayvsr_flash_vae_x2_fp32.safetensors`，为 4 时用 `models/diffusion_models/relayvsr_x4_int8_convrot.safetensors` 配 `models/vae/relayvsr_flash_vae_x4_fp32.safetensors`。倍率须与 VAE 的 `upscale_factor` 一致，配错倍率会被拒绝提交。
 - 输出相对 ComfyUI 根目录的 `models/` 路径。保持子目录与文件名一致，使用 `extra_model_paths.yaml` 时按实际模型类型映射核对。工具不下载权重、不扫描本机、不连接 ComfyUI。
 
 ## 七、L5 可选外部服务与工具

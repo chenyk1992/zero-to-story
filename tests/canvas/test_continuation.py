@@ -509,3 +509,27 @@ def test_continuation_support_is_evidence_based_and_readonly(service: CanvasServ
         "Interrupt",
     ]
     assert "尚未观测到" not in after_interrupt["continuation_support"]["note"]
+
+
+@pytest.mark.parametrize('events', ['IR', 'RI', 'IRR', 'RIR'])
+def test_pause_survives_late_result_and_restart(service: CanvasService, events: str) -> None:
+    canvas = service.store.create_canvas('demo', _graph([_node('a')]))
+    plan = _configure(service, canvas, ['a'])
+    service.update_continuation_unit(plan['id'], plan['revision'], 'unit-a', 'dispatched',
+                                     agent_id='worker', node_id='a', turn_id='first')
+    for event in events:
+        if event == 'I':
+            service.continuation_hook('sess', 'Interrupt')
+        else:
+            service.continuation_hook('sess', 'SubagentStop', 'worker', 'first')
+    reopened = CanvasService(service.settings, start_worker=False)
+    try:
+        reopened.continuation_hook('sess', 'SessionStart')
+        plan = reopened.read_continuations(session_id='sess')['plans'][0]
+    finally:
+        reopened.close()
+    assert plan['state'] == plan['summary']['status'] == 'paused'
+    assert plan['summary']['allow_stop'] is True
+    assert len(plan['units']) == 1
+    assert plan['units'][0]['state'] == 'result_ready'
+    assert service.store.list_runs(canvas['id']) == []

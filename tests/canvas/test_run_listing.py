@@ -16,7 +16,7 @@ def test_large_history_resolves_once_per_node_and_checks_each_file(tmp_path, mon
     service = CanvasService(CanvasSettings(root, tmp_path / "state", tmp_path / "media"), start_worker=False)
     try:
         nodes = [{"id": f"image-{i}", "type": "image", "position": {"x": i, "y": 0},
-                  "data": {"prompt": f"scene {i}", "provider": "codex-imagegen", "model": "image_gen", "mode": "create"}} for i in range(100)]
+                  "data": {"prompt": f"scene {i}", "provider": "pi-imagegen", "model": "default", "mode": "create"}} for i in range(100)]
         canvas = service.store.create_canvas("benchmark", {"nodes": nodes, "edges": []})
         snapshots = {node["id"]: resolve_snapshot(canvas, node["id"], []) for node in nodes}
         runs = [{"id": str(i), "canvas_id": canvas["id"], "node_id": f"image-{i % 100}", "status": "succeeded", "outputs": [],

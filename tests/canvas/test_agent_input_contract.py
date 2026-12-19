@@ -13,7 +13,7 @@ from lfo.runtime.settings import CanvasSettings
 
 ROOT = Path(__file__).resolve().parents[2]
 CAPABILITIES = Path(".agents/skills/canvas-workspace/references/capabilities")
-TOOLS = {"codex-imagegen": ["image_gen"], "mmx": ["terminal"]}
+TOOLS = {"pi-imagegen": ["GenerateImages"], "mmx": ["terminal"]}
 FIRST = ("first_frame", ".png")
 LAST = ("last_frame", ".jpg")
 IMAGE = ("reference_image", ".png")
@@ -40,9 +40,10 @@ def service(tmp_path):
         instance.close()
 
 
-def save_draft(service, mode, connections):
+def save_draft(service, mode, connections, *, image_provider="pi-imagegen"):
     image = mode in {"create", "edit"}
-    data = {"mode": mode, "prompt": "雨后的街道", "provider": "codex-imagegen", "model": "image_gen"}
+    model = "default"
+    data = {"mode": mode, "prompt": "雨后的街道", "provider": image_provider, "model": model}
     if not image:
         data.update(provider="mmx", model="MiniMax-H3", duration=5, aspect_ratio="16:9")
     nodes = [{"id": "target", "type": "image" if image else "video", "position": {"x": 0, "y": 0}, "data": data}]
@@ -132,3 +133,35 @@ def test_agent_rejects_invalid_draft_and_legacy_claim(service, mode, connections
     with pytest.raises(ValueError, match=error):
         service.claim_agent(legacy["id"], TOOLS[snapshot["provider"]])
     assert service.store.get_run(legacy["id"])["status"] == "pending_agent"
+
+
+@pytest.mark.parametrize("mode,count", [("create", 0), ("edit", 1), ("edit", 4)])
+def test_pi_imagegen_roundtrip(service, tmp_path, mode, count):
+    canvas = save_draft(service, mode, [IMAGE] * count, image_provider="pi-imagegen")
+    run = service.confirm(canvas["id"], "target", canvas["version"], "pi-request")
+    for tools in ([], ["image_gen"]):
+        with pytest.raises(ValueError, match="GenerateImages"):
+            service.claim_agent(run["id"], tools)
+    claim = service.claim_agent(run["id"], ["GenerateImages"])
+    snapshot = claim["execution_snapshot"]
+    assert snapshot["provider"] == "pi-imagegen" and snapshot["prompt"] == "雨后的街道"
+    refs = snapshot["inputs"].get("reference_images", [])
+    assert [Path(ref["path"]).read_bytes() for ref in refs] == [f"source-{i}".encode() for i in range(count)]
+    result = tmp_path / "returned.png"
+    result.write_bytes(b"returned-image")
+    completed = service.complete_agent(
+        run["id"], claim["owner_token"], outputs=[{"path": str(result), "kind": "image"}]
+    )
+    target = Path(completed["outputs"][0]["path"])
+    assert target.is_relative_to(service.settings.media_root)
+    assert target.read_bytes() == result.read_bytes()
+    current, = service.runs(canvas["id"])
+    assert current["matches_current"] and current["node_id"] == "target"
+    assert current["status"] == "succeeded" and current["outputs"][0]["path"] == str(target)
+
+
+def test_pi_edit_rejects_fifth_reference(service):
+    canvas = save_draft(service, "edit", [IMAGE] * 5, image_provider="pi-imagegen")
+    with pytest.raises(ValueError, match="参考图片最多支持 4 项"):
+        service.confirm(canvas["id"], "target", canvas["version"], "pi-too-many")
+    assert service.store.list_runs() == []

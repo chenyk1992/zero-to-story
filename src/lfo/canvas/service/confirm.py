@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import copy
-import shutil
 import uuid
 from collections.abc import Mapping, Sequence
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +12,7 @@ from ..accepted_tail import extract_accepted_tail_for_run
 from ..graph import CanvasError, GraphValidationError, resolve_snapshot, validate_graph
 from ..mv_preflight import inspect_mv_panel
 from ..store import VersionConflictError
+from ..story_preflight import inspect_story_panel, story_production_config
 from ..views import edit_receipt
 from .base import _ServiceBase
 
@@ -19,7 +20,7 @@ from .base import _ServiceBase
 class _Confirm(_ServiceBase):
 
     def _resolve_run_resource(
-        self, snapshot: Mapping[str, Any], capability: Mapping[str, Any]
+        self, capability: Mapping[str, Any]
     ) -> tuple[str, str, int]:
         status = "pending_agent" if capability["execution"] == "agent" else "queued"
         resource = capability.get("resource", {})
@@ -36,60 +37,71 @@ class _Confirm(_ServiceBase):
             capacity = max(1, int(resource.get("capacity", 1)))
         return status, key, capacity
 
+    def _existing_request(
+        self, canvas_id: str, node_id: str, version: int, request_id: str
+    ) -> dict[str, Any] | None:
+        run = self.store.get_run_by_request(request_id)
+        if run is None:
+            return None
+        if (run["canvas_id"], run["node_id"], run["canvas_version"]) != (canvas_id, node_id, version):
+            raise CanvasError("该执行请求编号已用于另一份配置", code="request_conflict", status=409)
+        return self._public_run(run)
+
+    def _confirmation_state(
+        self, canvas_id: str, version: int
+    ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        canvas = self.store.get_canvas(canvas_id)
+        if canvas["version"] != version:
+            raise CanvasError("画布已有新修改，请先同步并保存后再确认", code="version_conflict", status=409)
+        return canvas, self.store.list_runs(canvas_id)
+
+    def _prepare_run(
+        self, canvas: dict[str, Any], runs: list[dict[str, Any]], node_id: str, request_id: str,
+        continuity_runs: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        if self._node_busy(node_id, runs):
+            raise CanvasError(f"组件已有待处理任务，请先处理该任务（{node_id}）", code="node_busy", status=409)
+        snapshot = resolve_snapshot(canvas, node_id, runs)
+        capability = self.catalog.validate(snapshot)
+        production = inspect_mv_panel(canvas, node_id, snapshot, runs, self.media)
+        if not production["ready"]:
+            reason = "; ".join(issue["message"] for issue in production["issues"])
+            raise CanvasError(f"组件 {node_id} 预检未通过：{reason}", code="mv_preflight_failed", status=400)
+        if production.get("context") is not None:
+            snapshot["production_context"] = copy.deepcopy(production["context"])
+        if story_production_config(canvas, node_id) is not None:
+            current_runs = continuity_runs if continuity_runs is not None else self.runs(canvas["id"])
+            story = inspect_story_panel(
+                canvas, node_id, snapshot, current_runs, self.media.settings.media_root,
+                self.settings.project_root,
+            )
+            if not story["ready"]:
+                reason = "; ".join(issue["message"] for issue in story["issues"])
+                raise CanvasError(f"组件 {node_id} 影视连续性预检未通过：{reason}", code="story_preflight_failed", status=400)
+            if story.get("context") is not None:
+                snapshot["story_context"] = copy.deepcopy(story["context"])
+        status, key, capacity = self._resolve_run_resource(capability)
+        return {
+            "canvas_id": canvas["id"], "node_id": node_id, "expected_version": canvas["version"],
+            "request_id": request_id, "snapshot": snapshot, "status": status,
+            "resource_key": key, "resource_capacity": capacity,
+        }
+
     def confirm(
         self, canvas_id: str, node_id: str, version: int, request_id: str
     ) -> dict[str, Any]:
         if not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 200:
             raise ValueError("执行请求编号无效")
         with self._confirm_lock:
-            existing = self.store.get_run_by_request(request_id)
+            existing = self._existing_request(canvas_id, node_id, version, request_id)
             if existing is not None:
-                if (existing["canvas_id"], existing["node_id"], existing["canvas_version"]) != (
-                    canvas_id,
-                    node_id,
-                    version,
-                ):
-                    raise CanvasError(
-                        "该执行请求编号已用于另一份配置", code="request_conflict", status=409
-                    )
-                return self._public_run(existing)
-            canvas = self.store.get_canvas(canvas_id)
-            if canvas["version"] != version:
-                raise CanvasError(
-                    "画布已有新修改，请先同步并保存后再确认", code="version_conflict", status=409
-                )
-            runs = self.store.list_runs(canvas_id)
-            if any(
-                run["node_id"] == node_id
-                and run["status"] in {"queued", "pending_agent", "running", "unknown"}
-                and not (run["status"] == "unknown" and run.get("resource_released") is True)
-                for run in runs
-            ):
-                raise CanvasError(
-                    "这个组件已有待处理任务，请先处理该任务", code="node_busy", status=409
-                )
-            snapshot = resolve_snapshot(canvas, node_id, runs)
-            capability = self.catalog.validate(snapshot)
-            production = inspect_mv_panel(canvas, node_id, snapshot, runs, self.media)
-            if not production["ready"]:
-                raise CanvasError(
-                    "; ".join(issue["message"] for issue in production["issues"]),
-                    code="mv_preflight_failed", status=400,
-                )
-            if production.get("context") is not None:
-                snapshot["production_context"] = copy.deepcopy(production["context"])
-            frozen = self.media.freeze(snapshot, request_id)
-            status, key, capacity = self._resolve_run_resource(snapshot, capability)
-            run = self.store.create_run(
-                canvas_id,
-                node_id,
-                version,
-                request_id,
-                frozen,
-                status=status,
-                resource_key=key,
-                resource_capacity=capacity,
-            )
+                return existing
+            canvas, runs = self._confirmation_state(canvas_id, version)
+            payload = self._prepare_run(canvas, runs, node_id, request_id)
+            with ExitStack() as rollback:
+                payload["snapshot"] = self.media.freeze(payload["snapshot"], request_id, rollback=rollback)
+                run = self.store.create_run(**payload)
+                rollback.pop_all()
             self._notify()
             return self._public_run(run)
 
@@ -123,95 +135,37 @@ class _Confirm(_ServiceBase):
             normalized.append((node_id, request_id))
 
         with self._confirm_lock:
-            existing_map: dict[str, dict[str, Any] | None] = {
-                req_id: self.store.get_run_by_request(req_id) for _, req_id in normalized
-            }
-            for node_id, req_id in normalized:
-                existing = existing_map[req_id]
-                if existing is not None and (
-                    existing["canvas_id"],
-                    existing["node_id"],
-                    existing["canvas_version"],
-                ) != (canvas_id, node_id, version):
-                    raise CanvasError(
-                        "该执行请求编号已用于另一份配置", code="request_conflict", status=409
-                    )
-            if all(existing_map[req_id] is not None for _, req_id in normalized):
-                return {
-                    "canvas_id": canvas_id,
-                    "version": version,
-                    "runs": [
-                        self._public_run(existing_map[req_id])  # type: ignore[arg-type]
-                        for _, req_id in normalized
-                    ],
-                }
-            if any(existing_map[req_id] is not None for _, req_id in normalized):
+            existing = []
+            for node_id, request_id in normalized:
+                run = self._existing_request(canvas_id, node_id, version, request_id)
+                if run is not None:
+                    existing.append(run)
+            if len(existing) == len(normalized):
+                return {"canvas_id": canvas_id, "version": version, "runs": existing}
+            if existing:
                 raise CanvasError(
-                    "部分执行请求编号已存在，请确认后使用新的批次请求编号",
-                    code="request_conflict",
-                    status=409,
+                    "批次中已有执行请求，请先核实原任务，避免重复提交",
+                    code="request_conflict", status=409,
                 )
 
-            canvas = self.store.get_canvas(canvas_id)
-            if canvas["version"] != version:
-                raise CanvasError(
-                    "画布已有新修改，请先同步并保存后再确认", code="version_conflict", status=409
-                )
-            runs = self.store.list_runs(canvas_id)
-            prepared: list[tuple[str, str, dict[str, Any], str, str, int]] = []
-            for node_id, req_id in normalized:
-                if any(
-                    run["node_id"] == node_id
-                    and run["status"] in {"queued", "pending_agent", "running", "unknown"}
-                    and not (run["status"] == "unknown" and run.get("resource_released") is True)
-                    for run in runs
-                ):
-                    raise CanvasError(
-                        f"组件 {node_id} 已有待处理任务，请先处理该任务",
-                        code="node_busy",
-                        status=409,
-                    )
-                snapshot = resolve_snapshot(canvas, node_id, runs)
-                capability = self.catalog.validate(snapshot)
-                production = inspect_mv_panel(canvas, node_id, snapshot, runs, self.media)
-                if not production["ready"]:
-                    raise CanvasError(
-                        f"组件 {node_id} 预检未通过："
-                        + "; ".join(issue["message"] for issue in production["issues"]),
-                        code="mv_preflight_failed",
-                        status=400,
-                    )
-                if production.get("context") is not None:
-                    snapshot["production_context"] = copy.deepcopy(production["context"])
-                status, key, capacity = self._resolve_run_resource(snapshot, capability)
-                prepared.append((node_id, req_id, snapshot, status, key, capacity))
+            canvas, runs = self._confirmation_state(canvas_id, version)
+            continuity_runs = (
+                self.runs(canvas["id"])
+                if any(story_production_config(canvas, node_id) is not None for node_id, _ in normalized)
+                else None
+            )
+            prepared = [
+                self._prepare_run(canvas, runs, node, req, continuity_runs=continuity_runs)
+                for node, req in normalized
+            ]
 
-            created_folders: list[Path] = []
-            batch_payloads: list[dict[str, Any]] = []
-            try:
-                for node_id, req_id, snapshot, status, key, capacity in prepared:
-                    folder = self.settings.data_dir / "inputs" / uuid.uuid5(uuid.NAMESPACE_URL, req_id).hex
-                    existed = folder.exists()
-                    frozen = self.media.freeze(snapshot, req_id)
-                    if not existed and folder.exists():
-                        created_folders.append(folder)
-                    batch_payloads.append(
-                        {
-                            "canvas_id": canvas_id,
-                            "node_id": node_id,
-                            "expected_version": version,
-                            "request_id": req_id,
-                            "snapshot": frozen,
-                            "status": status,
-                            "resource_key": key,
-                            "resource_capacity": capacity,
-                        }
+            with ExitStack() as rollback:
+                for payload in prepared:
+                    payload["snapshot"] = self.media.freeze(
+                        payload["snapshot"], payload["request_id"], rollback=rollback
                     )
-                created = self.store.create_runs_batch(batch_payloads)
-            except Exception:
-                for folder in created_folders:
-                    shutil.rmtree(folder, ignore_errors=True)
-                raise
+                created = self.store.create_runs_batch(prepared)
+                rollback.pop_all()
             self._notify()
             return {
                 "canvas_id": canvas_id,

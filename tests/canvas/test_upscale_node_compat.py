@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 _SOURCE = Path(__file__).resolve().parents[2] / ".agents/skills/comfy-upscale-executor/custom_node/node_compat.py"
-_SPEC = importlib.util.spec_from_file_location("seedvr2_node_compat_test", _SOURCE)
+_SPEC = importlib.util.spec_from_file_location("relayvsr_node_compat_test", _SOURCE)
 assert _SPEC is not None and _SPEC.loader is not None
 _MODULE = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_MODULE)
@@ -38,7 +38,7 @@ def test_node_output_compat_reads_legacy_node_tuple() -> None:
     assert node_output_value(({"samples": "legacy"},)) == {"samples": "legacy"}
 
 
-def test_video_layout_compat_reads_seedvr2_preprocess_bthwc_and_preserves_all_frames() -> None:
+def test_video_layout_compat_reads_bthwc_and_preserves_all_frames() -> None:
     images = FakeImages((1, 5, 2, 3, 3), frame_ids=list(range(5)))
 
     assert video_frame_count(images, "preprocess") == 5

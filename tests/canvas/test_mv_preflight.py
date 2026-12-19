@@ -183,7 +183,7 @@ def test_generated_reference_image_binds_the_exact_successful_source_run(tmp_pat
     canvas, runs, media, hashes = _fixture(tmp_path)
     image_path = Path(canvas["graph"]["nodes"][2]["data"]["asset"]["path"])
     canvas["graph"]["nodes"][2] = _node(
-        "lyrics", "image", {"prompt": "exact lyric card", "provider": "codex-imagegen", "mode": "create"}
+        "lyrics", "image", {"prompt": "exact lyric card", "provider": "pi-imagegen", "mode": "create"}
     )
     canvas["graph"]["edges"][0]["source_run_id"] = "image-run"
     image_run = {

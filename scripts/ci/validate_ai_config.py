@@ -157,7 +157,6 @@ LAYER_ORDER = {
     "comfy": 1,
     "media": 1,
     "aistudio": 1,
-    "codex_cli": 1,
     "canvas": 2,
 }
 

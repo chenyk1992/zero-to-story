@@ -165,6 +165,8 @@ def test_derived_requires_stable_decodable_video(rejected_video, monkeypatch, ca
         {"decision": "INCONCLUSIVE"},
         {"evidence": []},
         {"unverified": ["dialogue unknown"]},
+        {"unverified": False},
+        {"end_state": []},
     ],
 )
 def test_derived_input_guards(rejected_video, overrides):

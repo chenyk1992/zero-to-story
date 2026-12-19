@@ -16,6 +16,11 @@ from ..graph import resolve_snapshot
 from ..media import creative_snapshot
 from ..mv_preflight import inspect_mv_panel, mv_metadata_fingerprint
 from ..production_metrics import summarize_production
+from ..story_preflight import (
+    inspect_story_panel,
+    story_metadata_fingerprint,
+    story_production_config,
+)
 from ..views import canvas_view
 from .base import _ServiceBase
 
@@ -27,6 +32,7 @@ class _Reads(_ServiceBase):
         canvases: dict[str, Any] = {}
         snapshots: dict[tuple[str, str], dict[str, Any]] = {}
         fingerprints: dict[tuple[str, str], str | None] = {}
+        story_fingerprints: dict[tuple[str, str], str | None] = {}
         result = []
         for original in runs:
             run = copy.deepcopy(self._public_run(original))
@@ -38,16 +44,28 @@ class _Reads(_ServiceBase):
                 if key not in snapshots:
                     snapshots[key] = resolve_snapshot(canvases[run["canvas_id"]], run["node_id"], runs)
                 current = copy.deepcopy(snapshots[key])
-                stored_context = run["snapshot"].get("production_context")
                 if key not in fingerprints:
                     fingerprints[key] = mv_metadata_fingerprint(canvases[run["canvas_id"]], run["node_id"], runs)
+                if key not in story_fingerprints:
+                    story_fingerprints[key] = story_metadata_fingerprint(canvases[run["canvas_id"]], run["node_id"])
                 fingerprint = fingerprints[key]
+                story_fingerprint = story_fingerprints[key]
+                stored_context = run["snapshot"].get("production_context")
+                stored_story_context = run["snapshot"].get("story_context")
                 if stored_context is not None:
                     if not isinstance(stored_context, dict) or stored_context.get("declaration_fingerprint") != fingerprint:
                         result.append(run)
                         continue
                     current["production_context"] = stored_context
                 elif fingerprint is not None:
+                    result.append(run)
+                    continue
+                if stored_story_context is not None:
+                    if not isinstance(stored_story_context, dict) or stored_story_context.get("declaration_fingerprint") != story_fingerprint:
+                        result.append(run)
+                        continue
+                    current["story_context"] = stored_story_context
+                elif story_fingerprint is not None:
                     result.append(run)
                     continue
                 run["matches_current"] = creative_snapshot(current) == creative_snapshot(
@@ -109,19 +127,9 @@ class _Reads(_ServiceBase):
 
     def _readiness(self, canvas: dict[str, Any], node_id: str,
                    runs: list[dict[str, Any]]) -> dict[str, Any]:
+        story: dict[str, Any] | None = None
         try:
-            if any(
-                run["node_id"] == node_id
-                and run["status"]
-                in {
-                    "queued",
-                    "pending_agent",
-                    "running",
-                    "unknown",
-                }
-                and not (run["status"] == "unknown" and run.get("resource_released") is True)
-                for run in runs
-            ):
+            if self._node_busy(node_id, runs):
                 raise ValueError("该组件已有待处理请求")
             snapshot = resolve_snapshot(canvas, node_id, runs)
             self.catalog.validate(snapshot)
@@ -143,9 +151,21 @@ class _Reads(_ServiceBase):
                 return {"ready": False, "version": canvas["version"],
                         "reason": "; ".join(issue["message"] for issue in production["issues"]),
                         "issues": production["issues"], "mv_applicable": production["applicable"]}
+            if story_production_config(canvas, node_id) is not None:
+                story = inspect_story_panel(
+                    canvas, node_id, snapshot, self.runs(canvas["id"]), self.media.settings.media_root,
+                    self.settings.project_root, verify_files=False,
+                )
+                if not story["ready"]:
+                    return {"ready": False, "version": canvas["version"],
+                            "reason": "; ".join(issue["message"] for issue in story["issues"]),
+                            "issues": story["issues"], "story_applicable": True,
+                            "story_coverage": story.get("coverage")}
         except (ValueError, KeyError) as exc:
             return {"ready": False, "version": canvas["version"], "reason": str(exc)}
-        return {"ready": True, "version": canvas["version"], "provider": snapshot["provider"]}
+        return {"ready": True, "version": canvas["version"], "provider": snapshot["provider"],
+                "story_applicable": story is not None,
+                "story_coverage": story.get("coverage") if story is not None else None}
 
     def production_summary(self, canvas_id: str) -> dict[str, Any]:
         """Derive whole-Canvas metrics from durable events without changing runs."""

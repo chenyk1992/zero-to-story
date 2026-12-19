@@ -1,8 +1,7 @@
 # 可选图片后端
 
-角色参考图、场景/道具图、关键帧和整张分镜板共用 Canvas 图片节点，可选 `codex-imagegen` 或 `comfy-qwen-image`。切换保留提示词、素材、各后端参数和历史结果，只影响下次生成；不会自动重试或换后端。
+角色参考图、场景/道具图、关键帧和整张分镜板共用 Canvas 图片节点，可选 `comfy-qwen-image`、`comfy-h3-image`、`aistudio-image` 或 `pi-imagegen`。切换保留提示词、素材、各后端参数和历史结果，只影响下次生成，不会自动重试或换后端。
 
-Codex imagegen 由具备真实图片工具的宿主领取 Agent 请求。Qwen 由本机画布服务执行，浏览器可以直接确认和查看结果，无需 Codex；提示词可由用户或其他助手准备。
 
 ## 环境
 

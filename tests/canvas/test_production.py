@@ -27,8 +27,8 @@ def production(tmp_path):
                 "position": {"x": 0, "y": 0},
                 "data": {
                     "prompt": "固定画面",
-                    "provider": "codex-imagegen",
-                    "model": "image_gen",
+                    "provider": "pi-imagegen",
+                    "model": "default",
                     "mode": "create",
                 },
             }
@@ -48,7 +48,7 @@ def confirm(service, canvas, request_id="request-one"):
 
 def complete(service, canvas, tmp_path):
     run = confirm(service, canvas)
-    claim = service.claim_agent(run["id"], ["image_gen"])
+    claim = service.claim_agent(run["id"], ["GenerateImages"])
     output = tmp_path / "result.png"
     output.write_bytes(b"test image")
     done = service.complete_agent(
@@ -134,20 +134,20 @@ def test_local_resource_release_keeps_unknown_and_checks_audit(production, tmp_p
 
 def test_capability_is_scoped_to_receiving_session(production):
     service, canvas = production
-    assert service.catalog.get("codex-imagegen", ["image_gen"])["available"]
-    assert not service.catalog.get("codex-imagegen", ["terminal"])["available"]
+    assert service.catalog.get("pi-imagegen", ["GenerateImages"])["available"]
+    assert not service.catalog.get("pi-imagegen", ["terminal"])["available"]
     run = confirm(service, canvas)
     with pytest.raises(ValueError, match="核实工具"):
         service.claim_agent(run["id"], ["terminal"])
     assert service.store.get_run(run["id"])["status"] == "pending_agent"
-    service.claim_agent(run["id"], ["image_gen"])
-    assert not service.catalog.get("codex-imagegen")["available"]
+    service.claim_agent(run["id"], ["GenerateImages"])
+    assert not service.catalog.get("pi-imagegen")["available"]
 
 
 def test_unknown_keeps_original_task_id_and_can_collect_late_result(production, tmp_path):
     service, canvas = production
     run = confirm(service, canvas)
-    claim = service.claim_agent(run["id"], ["image_gen"])
+    claim = service.claim_agent(run["id"], ["GenerateImages"])
     service.progress_agent(run["id"], claim["owner_token"], "generation", "remote-one")
     unknown = service.complete_agent(
         run["id"], claim["owner_token"], status="unknown", error="lost response"
@@ -183,7 +183,7 @@ def test_unknown_keeps_original_task_id_and_can_collect_late_result(production, 
 def test_verified_resource_release_allows_explicit_same_node_request(production):
     service, canvas = production
     first = confirm(service, canvas, "original")
-    claim = service.claim_agent(first["id"], ["image_gen"])
+    claim = service.claim_agent(first["id"], ["GenerateImages"])
     service.progress_agent(first["id"], claim["owner_token"], "generation", "remote-original")
     service.complete_agent(first["id"], claim["owner_token"], status="unknown", error="lost")
     assert not service.readiness(canvas["id"], "one")["ready"]
@@ -203,7 +203,7 @@ def test_verified_resource_release_allows_explicit_same_node_request(production)
 def test_reconcile_proof_and_task_identity_are_checked_before_collection(production, tmp_path):
     service, canvas = production
     run = confirm(service, canvas)
-    claim = service.claim_agent(run["id"], ["image_gen"])
+    claim = service.claim_agent(run["id"], ["GenerateImages"])
     service.progress_agent(run["id"], claim["owner_token"], "generation", "remote-one")
     service.complete_agent(run["id"], claim["owner_token"], status="unknown", error="lost response")
     recovery = service.store.claim_recovery(run["id"], "读取提供方响应")
@@ -246,7 +246,7 @@ def test_reconcile_proof_and_task_identity_are_checked_before_collection(product
 def test_complete_and_reconcile_validate_all_output_kinds_before_copying(production, tmp_path):
     service, canvas = production
     run = confirm(service, canvas)
-    claim = service.claim_agent(run["id"], ["image_gen"])
+    claim = service.claim_agent(run["id"], ["GenerateImages"])
     image = tmp_path / "image.png"
     video = tmp_path / "video.mp4"
     image.write_bytes(b"image")
@@ -432,9 +432,9 @@ def test_review_is_owned_and_pins_actual_media_not_latest_success(production, tm
             "position": {"x": 1, "y": 1},
             "data": {
                 "prompt": "沿用实际姿态",
-                "provider": "codex-imagegen",
+                "provider": "pi-imagegen",
                 "mode": "edit",
-                "model": "image_gen",
+                "model": "default",
             },
         }
     )
@@ -688,54 +688,10 @@ def test_missing_provider_never_silently_selects_native_image_tool(production):
         resolve_snapshot(canvas, "one")
 
 
-def test_paused_agent_claim_can_handoff_without_new_generation(production, tmp_path):
-    service, canvas = production
-    run = confirm(service, canvas)
-    original = service.claim_agent(run["id"], ["image_gen"])["owner_token"]
-    service.store.set_attention(run["id"], "paused", "original owner lost its token")
-    before = service.store.get_run(run["id"])
-
-    handoff = service.handoff_agent_claim(
-        run["id"], "completed image exists; original token lost", before["updated_at"]
-    )
-    replacement = handoff["owner_token"]
-    assert replacement != original
-    current = service.store.get_run(run["id"])
-    assert current["status"] == "running"
-    assert current["request_id"] == before["request_id"]
-    assert current["snapshot"] == before["snapshot"]
-    assert current["outputs"] == []
-    assert current["evidence"][-1]["kind"] == "agent_claim_handoff"
-    assert len(service.store.list_runs(canvas["id"])) == 1
-
-    image = tmp_path / "result.png"
-    image.write_bytes(b"actual-image-bytes")
-    with pytest.raises(CanvasError):
-        service.complete_agent(run["id"], original, outputs=[{"path": str(image), "kind": "image"}])
-    done = service.complete_agent(
-        run["id"], replacement, outputs=[{"path": str(image), "kind": "image"}]
-    )
-    assert done["status"] == "succeeded"
-
-
-def test_agent_claim_handoff_rejects_active_and_stale_run(production):
-    service, canvas = production
-    run = confirm(service, canvas)
-    service.claim_agent(run["id"], ["image_gen"])
-    before = service.store.get_run(run["id"])
-    with pytest.raises(CanvasError):
-        service.handoff_agent_claim(run["id"], "lost token", before["updated_at"])
-    service.store.set_attention(run["id"], "paused", "lost token")
-    current = service.store.get_run(run["id"])
-    with pytest.raises(CanvasError):
-        service.handoff_agent_claim(run["id"], "lost token", before["updated_at"])
-    assert service.store.get_run(run["id"]) == current
-
-
 def test_recovery_handoff_after_bad_proof_keeps_audit_and_invalidates_token(production):
     service, canvas = production
     run = confirm(service, canvas)
-    owner = service.claim_agent(run["id"], ["image_gen"])["owner_token"]
+    owner = service.claim_agent(run["id"], ["GenerateImages"])["owner_token"]
     service.complete_agent(run["id"], owner, status="unknown", error="pre-submit import failure")
     old = service.store.claim_recovery(run["id"], "Verify no submission occurred")
     proof = {
@@ -830,7 +786,7 @@ def test_recovery_handoff_cas_single_winner(production, status):
 def test_invalid_second_file_does_not_leave_first_file_copied(production, tmp_path):
     service, canvas = production
     run = confirm(service, canvas)
-    claim = service.claim_agent(run["id"], ["image_gen"])
+    claim = service.claim_agent(run["id"], ["GenerateImages"])
     first = tmp_path / "first.png"
     first.write_bytes(b"image")
     with pytest.raises(ValueError, match="素材不存在"):
@@ -843,3 +799,66 @@ def test_invalid_second_file_does_not_leave_first_file_copied(production, tmp_pa
             ],
         )
     assert not service.settings.output_dir(canvas["id"], run["id"]).exists()
+
+
+@pytest.mark.parametrize('bad', [['   '], [None], ['checked', 0]])
+def test_review_requires_text_evidence(production, tmp_path, bad):
+    service, canvas = production
+    run = complete(service, canvas, tmp_path)
+    rid = run['id']
+    token = service.store.claim_review(rid)
+    with pytest.raises(ValueError):
+        service.review_output(rid, token, 'ACCEPT', run['outputs'][0]['path'], bad)
+    assert service.store.get_run(rid)['review'] is None
+
+
+def test_review_rejects_replaced_original(production, tmp_path):
+    service, canvas = production
+    run = complete(service, canvas, tmp_path)
+    rid = run['id']
+    token = service.store.claim_review(rid)
+    path = Path(run['outputs'][0]['path'])
+    original = path.read_bytes()
+    path.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+    with pytest.raises(ValueError, match='SHA-256'):
+        service.review_output(rid, token, 'ACCEPT', str(path), ['checked'])
+    assert service.store.get_run(rid)['review'] is None
+    path.write_bytes(original)
+    accepted = service.review_output(rid, token, 'ACCEPT', str(path), ['checked'])
+    assert accepted['review']['output_sha256'] == run['outputs'][0]['sha256']
+
+
+def test_review_http_preserves_invalid_values(production, tmp_path):
+    import threading
+    from urllib.error import HTTPError
+    from urllib.request import Request, urlopen
+
+    from lfo.canvas.server import CanvasHTTPServer
+
+    service, canvas = production
+    run = complete(service, canvas, tmp_path)
+    rid = run['id']
+    body = dict(owner_token=service.store.claim_review(rid), decision='ACCEPT',
+                output_path=run['outputs'][0]['path'], evidence=['checked'])
+    server = CanvasHTTPServer(('127.0.0.1', 0), service)
+    thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+    thread.start()
+
+    def post(**extra):
+        request = Request(f'http://127.0.0.1:{server.server_port}/api/runs/{rid}/review',
+                          data=json.dumps({**body, **extra}).encode(),
+                          headers={'Content-Type': 'application/json', 'X-Canvas-Request': '1'})
+        with urlopen(request, timeout=5) as response:
+            return json.load(response)
+
+    try:
+        for invalid in ({'unverified': False}, {'unverified': 0}, {'unverified': {}}, {'end_state': []}):
+            with pytest.raises(HTTPError) as error:
+                post(**invalid)
+            assert error.value.code == 400
+            assert service.store.get_run(rid)['review'] is None
+        assert post(unverified=None)['review']['decision'] == 'ACCEPT'
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()

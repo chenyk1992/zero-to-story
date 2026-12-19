@@ -33,8 +33,8 @@ def image_graph(prompt="雨后的小巷"):
                 "position": {"x": 0, "y": 0},
                 "data": {
                     "prompt": prompt,
-                    "provider": "codex-imagegen",
-                    "model": "image_gen",
+                    "provider": "pi-imagegen",
+                    "model": "default",
                     "mode": "create",
                 },
             }
@@ -111,18 +111,18 @@ def test_claim_uses_fixed_media_and_cannot_be_claimed_twice(service):
     run = service.confirm(canvas["id"], "image-one", canvas["version"], "fixed-media")
     media.write_bytes(b"changed-source")
     assert service.runs(canvas["id"])[0]["matches_current"] is False
-    claimed = service.claim_agent(run["id"], ["image_gen"])
+    claimed = service.claim_agent(run["id"], ["GenerateImages"])
     actual = claimed["execution_snapshot"]["inputs"]["reference_images"][0]["path"]
     assert Path(actual).read_bytes() == b"original-media"
     with pytest.raises(CanvasError):
-        service.claim_agent(run["id"], ["image_gen"])
+        service.claim_agent(run["id"], ["GenerateImages"])
     assert "owner_token" not in service.runs()[0]
 
 
 def test_agent_result_is_copied_and_old_result_survives_edit(service, tmp_path):
     canvas = service.store.create_canvas("成品", image_graph())
     run = service.confirm(canvas["id"], "image-one", canvas["version"], "result-a")
-    claim = service.claim_agent(run["id"], ["image_gen"])
+    claim = service.claim_agent(run["id"], ["GenerateImages"])
     result = tmp_path / "host-image.png"
     result.write_bytes(b"returned-image")
     with pytest.raises(CanvasError):
@@ -191,7 +191,7 @@ def test_embedded_image_asset_is_used_without_a_fake_run(service):
     canvas = service.store.create_canvas("嵌入成品", graph)
     run = service.confirm(canvas["id"], "image-one", canvas["version"], "embedded-asset")
     assert run["snapshot"]["inputs"]["reference_images"][0]["path"] == str(media.resolve())
-    claimed = service.claim_agent(run["id"], ["image_gen"])
+    claimed = service.claim_agent(run["id"], ["GenerateImages"])
     frozen = claimed["execution_snapshot"]["inputs"]["reference_images"][0]
     assert Path(frozen["path"]).read_bytes() == b"embedded-anchor"
     assert service.store.list_runs(canvas["id"])[0]["node_id"] == "image-one"
@@ -199,7 +199,7 @@ def test_embedded_image_asset_is_used_without_a_fake_run(service):
 
 def test_provider_options_cannot_hide_common_parameters(service):
     graph = image_graph()
-    graph["nodes"][0]["data"]["options"] = {"codex-imagegen": {"aspect_ratio": "1:1"}}
+    graph["nodes"][0]["data"]["options"] = {"pi-imagegen": {"aspect_ratio": "1:1"}}
     canvas = service.store.create_canvas("参数来源", graph)
     with pytest.raises(CanvasError, match="专属参数不能覆盖"):
         service.confirm(canvas["id"], "image-one", canvas["version"], "hidden-param")
@@ -242,29 +242,6 @@ def test_dialogue_edit_and_browser_read_share_configuration(http_service):
     assert run["snapshot"]["prompt"] == "用户刚修改的中文提示词"
     assert run["status"] == "pending_agent"
 
-
-def test_http_handoff_agent_claim_keeps_original_run(http_service, service):
-    canvas = http_service.request(
-        "POST", "/api/canvases", {"name": "令牌交接", "graph": image_graph()}
-    )
-    run = http_service.request(
-        "POST",
-        f"/api/canvases/{canvas['id']}/runs",
-        {"node_id": "image-one", "version": canvas["version"], "request_id": "handoff-once"},
-    )
-    original = http_service.request(
-        "POST", f"/api/runs/{run['id']}/claim", {"host_tools": ["image_gen"]}
-    )["owner_token"]
-    service.store.set_attention(run["id"], "paused", "original claim lost")
-    before = service.store.get_run(run["id"])
-    handed = http_service.request(
-        "POST",
-        f"/api/runs/{run['id']}/handoff-agent-claim",
-        {"reason": "generated file exists", "expected_updated_at": before["updated_at"]},
-    )
-    assert handed["owner_token"] != original
-    assert len(service.store.list_runs(canvas["id"])) == 1
-    assert service.store.get_run(run["id"])["status"] == "running"
 
 
 def test_media_range_and_foreign_origin(http_service, service):

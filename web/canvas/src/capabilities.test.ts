@@ -10,6 +10,13 @@ const declarations = import.meta.glob<Capability>([
 ], { eager: true, import: 'default' });
 
 describe('production contract parity', () => {
+  it('does not expose removed Codex image providers', () => {
+    const ids = Object.values(declarations).map((capability) => capability.id);
+    expect(ids).not.toContain('codex-cli-image');
+    expect(ids).not.toContain('codex-imagegen');
+    expect(ids).toContain('pi-imagegen');
+  });
+
   it.each(cases)('$name', ({ provider, mode, parameters, inputs, valid }) => {
     const declaration = Object.values(declarations).find((item) => item.id === provider)!;
     const capability = { ...declaration, installed: true, available: declaration.execution === 'script' };

@@ -17,7 +17,7 @@ from lfo.canvas.graph import (
 def _node(node_id: str, node_type: str, data: dict | None = None) -> dict:
     values = dict(data or {})
     if node_type in {"image", "video"}:
-        values.setdefault("provider", "codex-imagegen" if node_type == "image" else "comfy")
+        values.setdefault("provider", "pi-imagegen" if node_type == "image" else "comfy")
     return {
         "id": node_id,
         "type": node_type,
@@ -429,7 +429,7 @@ def test_provider_options_cannot_hide_common_parameters() -> None:
         {
             "prompt": "画面",
             "mode": "create",
-            "options": {"codex-imagegen": {"aspect_ratio": "1:1"}},
+            "options": {"pi-imagegen": {"aspect_ratio": "1:1"}},
         },
     )
     with pytest.raises(SnapshotResolutionError, match="专属参数不能覆盖"):

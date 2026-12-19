@@ -553,3 +553,49 @@ def test_competing_store_connections_only_claim_one_run(tmp_path) -> None:
         store.close()
     assert results.count("claimed") == 1
     assert sum(result in {"busy", "run_not_claimable"} for result in results) == 1
+
+
+@pytest.mark.parametrize('case', ['digest', 'self_review', 'self_claim', 'recovery_owner', 'wrong_task'])
+def test_run_role_and_receipt_boundaries(tmp_path, case):
+    with CanvasStore(tmp_path / 'roles.sqlite3') as store:
+        canvas = store.create_canvas('demo', _graph())
+        run = store.create_run(canvas['id'], 'video-1', canvas['version'], 'req', _snapshot())
+        rid = run['id']
+        store.claim_run(rid, owner_token='producer')
+        if case in ('recovery_owner', 'wrong_task'):
+            store.update_run(rid, status='unknown', stage='generation', provider_task_id='job')
+            token = store.claim_recovery(rid, '核对原始回执')
+            proof = dict(request_id='req', remote_status='failed', source='provider_history',
+                         reason='原任务返回失败', provider_task_id='job')
+            with pytest.raises(CanvasStoreError):
+                if case == 'recovery_owner':
+                    store.reconcile_run(rid, 'failed', proof, owner_token='producer')
+                else:
+                    store.reconcile_run(rid, 'failed', dict(proof, provider_task_id='other'), recovery_token=token)
+            assert store.get_run(rid)['status'] == 'unknown'
+            assert store.reconcile_run(rid, 'failed', proof, recovery_token=token)['status'] == 'failed'
+            return
+        store.update_run(rid, status='succeeded', outputs=[dict(path='x.mp4', kind='video', sha256='b' * 64)])
+        review = dict(decision='ACCEPT', output_path='x.mp4', output_sha256='b' * 64, evidence=['checked'])
+        token = store.claim_review(rid) if case == 'digest' else 'producer'
+        with pytest.raises(CanvasStoreError):
+            if case == 'self_claim':
+                store.claim_review(rid, owner_token=token)
+            else:
+                store.review_run(rid, dict(review, output_sha256='bad') if case == 'digest' else review, token)
+        assert store.get_run(rid)['review'] is None
+        reviewer = token if case == 'digest' else store.claim_review(rid)
+        assert store.review_run(rid, review, reviewer)['review']['decision'] == 'ACCEPT'
+
+
+def test_review_token_must_be_issued_by_store(tmp_path):
+    with CanvasStore(tmp_path / 'issued.sqlite3') as store:
+        canvas = store.create_canvas('demo', _graph())
+        run = store.create_run(canvas['id'], 'video-1', canvas['version'], 'req', _snapshot())
+        rid = run['id']
+        store.claim_run(rid, owner_token='producer')
+        store.update_run(rid, status='succeeded', outputs=[dict(path='x.mp4', kind='video')])
+        with pytest.raises(CanvasStoreError):
+            store.claim_review(rid, owner_token='chosen')
+        token = store.claim_review(rid)
+        assert store.claim_review(rid, owner_token=token) == token

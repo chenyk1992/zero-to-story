@@ -29,6 +29,15 @@ class _ServiceBase:
     _change_sequence: int
     _video_affinity_streak: int
 
+    @staticmethod
+    def _node_busy(node_id: str, runs: list[dict[str, Any]]) -> bool:
+        return any(
+            run["node_id"] == node_id
+            and (run["status"] in {"queued", "pending_agent", "running"}
+                 or (run["status"] == "unknown" and run.get("resource_released") is not True))
+            for run in runs
+        )
+
     # Signatures of the mixins' shared helpers; the implementations live in
     # the mixin that owns them, so every mixin can call them through `self`.
     if TYPE_CHECKING:
@@ -49,6 +58,8 @@ class _ServiceBase:
 
         @staticmethod
         def _summary(run: Mapping[str, Any]) -> dict[str, Any]: ...
+
+        def runs(self, canvas_id: str | None = None) -> list[dict[str, Any]]: ...
 
         def _readiness(
             self, canvas: dict[str, Any], node_id: str, runs: list[dict[str, Any]]

@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [zero-to-story](../.agents/skills/zero-to-story/SKILL.md) | 影视剧、叙事短片、小说/剧本影像化（支持短片轻量档与长篇蓝图档） | 剧本改编、整体风格与摄影布光设计、必要角色/场景资产、分镜及 Canvas 生产成片 |
 | [short-drama-production](../.agents/skills/short-drama-production/SKILL.md) | 微短剧紧凑四阶段全流程 | 大纲与剧本、角色状态递进卡、空间 2×2 四视图与道具参考、防跳切分镜及单集成片 |
-| [historical-story-film](../.agents/skills/historical-story-film/SKILL.md) | 世界各国真实历史故事/人物悬念短片 | 跨国历史启发式选题共创、一手史料核验、双轨旁白与配音反锁时轴、纪实绘本重现与留白混音成片 |
+| [historical-story-film](../.agents/skills/historical-story-film/SKILL.md) | 世界历史 AI 漫剧 | 全球选题查重、史料核验、故事设计与历史验收，调用 `zero-to-story` 完成影视改编和制作 |
 | [music-video-creator](../.agents/skills/music-video-creator/SKILL.md) | 歌词、歌曲、纯器乐、多人轮唱及独立 MV | 词曲创作与听审、音乐时间轴、卡点表演/空间歌词/复古拼贴 MV 方案与成片 |
 | [advertising-creator](../.agents/skills/advertising-creator/SKILL.md) | 品牌广告、企业/活动宣传片、电商与数字产品片 | 概念文案、静态物料或视频成片；含数字产品生成通道 vs 真实界面/代码渲染通道预检与混合接力 |
 | [news-explainer-video](../.agents/skills/news-explainer-video/SKILL.md) | 链接、文档或原视频驱动的资讯解说视频 | 正文与图表核验、原始媒体优先剪辑、18 套风格图解及配音成片 |
@@ -45,7 +45,7 @@
 | [canvas-workspace](../.agents/skills/canvas-workspace/SKILL.md) | 项目节点画布编辑、运行确认、结果回填与生产接续 | 唯一生产入口操作层；保存草稿不自动触发生成 |
 | [google-flow-relay](../.agents/skills/google-flow-relay/SKILL.md) | Google Flow 网页端订阅积分生成薄规则层 | 优先调用独立外部 `google-flow-mcp`，未安装退回通用浏览器；一次授权提交、收片审片，后期统一走 `lfo.media.story_edit` |
 | [control-in-app-browser](../.agents/skills/control-in-app-browser/SKILL.md) | 控制工作区内置 Chromium 浏览器标签页 | 页面快照、UID 交互、登录接管与不可逆副作用确认；只约束浏览器工具面 |
-| [douyin-publisher](../.agents/skills/douyin-publisher/SKILL.md) | 本地成片发布到抖音创作者中心 | 上传、标题合集、横竖双封面、AI 声明、定时发布及后台三处核实 |
+| [douyin-publisher](../.agents/skills/douyin-publisher/SKILL.md) | 抖音、微信视频号单发或双平台发布 | 文案、上传、封面、视频号声明原创、AI 标注、立即或定时发表、分平台恢复与核验 |
 
 ## 四、画布内部 Worker 执行器（服务自动调用，仅维护与排障查阅）
 
@@ -54,7 +54,7 @@
 | 提供方标识 | 执行器 Skill | 负责能力 |
 | --- | --- | --- |
 | `comfy` | [comfy-video-executor](../.agents/skills/comfy-video-executor/SKILL.md) | 本地 Comfy MiniMax H3 视频（T2VA / I2VA / FL2VA / R2V） |
-| `comfy-upscale` | [comfy-upscale-executor](../.agents/skills/comfy-upscale-executor/SKILL.md) | 本地 SeedVR2 3B INT8 分窗视频超分 |
+| `comfy-upscale` | [comfy-upscale-executor](../.agents/skills/comfy-upscale-executor/SKILL.md) | 本地 RelayVSR INT8 视频超分（×2/×4 原生倍率，整段单次采样） |
 | `comfy-h3-face-refine` | [comfy-h3-face-refine-executor](../.agents/skills/comfy-h3-face-refine-executor/SKILL.md) | 本地 H3 FaceRefine 单人/双人小脸局部精修与同镜回贴 |
 | `comfy-qwen-image` | [comfy-image-executor](../.agents/skills/comfy-image-executor/SKILL.md) | 本地 Qwen Image 2.1 文生图、1～10 张参考图生成与编辑 |
 | `comfy-h3-image` | [comfy-h3-image-executor](../.agents/skills/comfy-h3-image-executor/SKILL.md) | 本地 MiniMax H3 Image 文生图、1～16 张参考图生成与编辑 |
@@ -64,4 +64,3 @@
 | `comfy-singing` | [comfy-singing-executor](../.agents/skills/comfy-singing-executor/SKILL.md) | 本地 MelBandRoFormer 人声与伴奏分离 |
 | `aistudio-image` | [aistudio-image-executor](../.agents/skills/aistudio-image-executor/SKILL.md) | 本机 AIStudio2API Nano Banana 生图与多图编辑（最多 14 张参考） |
 | `aistudio-video` | [aistudio-video-executor](../.agents/skills/aistudio-video-executor/SKILL.md) | 本机 AIStudio2API Gemini Omni 文生、首帧与多参考视频（3～15 秒） |
-| `codex-cli-image` | [codex-image-executor](../.agents/skills/codex-image-executor/SKILL.md) | 本机 `codex exec` 内置 `image_gen` 文生图与参考图编辑 |

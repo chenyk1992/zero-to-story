@@ -84,11 +84,10 @@ function shorten(value: string, length = 94): string {
 
 function providerLabel(data: StoryNodeData): string {
   const provider = String(data.provider || '').trim();
-  const normalized = provider.toLowerCase().replace(/[_\s-]/g, '');
   if (provider === 'comfy-qwen-image') return 'Qwen 2.1';
   if (provider === 'comfy-qwen-tts') return 'Qwen3-TTS';
   if (provider === 'comfy-minimax-music') return 'Music 3';
-  if (normalized.includes('imagegen')) return '内置生图';
+  if (provider === 'pi-imagegen') return '内置生图';
   if (provider === 'comfy') return 'Comfy / H3';
   if (!provider) return data.nodeType === 'image' || data.nodeType === 'video' || data.nodeType === 'audio' ? '请选择生成方式' : '未选择生成方式';
   return provider;

@@ -1,0 +1,19 @@
+{
+  "id": "mmx-tts",
+  "label": "MiniMax 配音（MMX）",
+  "skill": "mmx-cli",
+  "node_types": ["audio"],
+  "execution": "agent",
+  "requires_tools": ["terminal"],
+  "requires_executables": ["mmx"],
+  "models": [{"id": "speech-2.8-hd", "label": "Speech 2.8 HD"}],
+  "modes": [{"id": "tts", "label": "预置音色"}],
+  "fields": [
+    {"key": "voice", "label": "音色", "type": "select", "group": "specs", "required": true,
+      "default": "Chinese (Mandarin)_Sincere_Adult",
+      "options": [{"value": "Chinese (Mandarin)_Sincere_Adult", "label": "真诚男青年"}]},
+    {"key": "speed", "label": "语速", "type": "number", "group": "specs", "required": true, "default": 1, "min": 0.5, "max": 2}
+  ],
+  "input_rules": {"tts": {"allowed": []}},
+  "handoff": "使用 mmx-cli 的 mmx speech synthesize。将冻结的 prompt 逐字以 UTF-8 写入 --text-file，按 model、parameters.voice、parameters.speed 传入 --model、--voice、--speed。使用 --format flac --sample-rate 32000 --channels 1 --subtitles，输出至独立目录。只合成一次，回填音频，保留随附时间数据。"
+}

@@ -16,16 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
-
-      - name: Keep local workflow outputs out of Git
-        shell: pwsh
-        run: |
-          $trackedOutputs = @(git ls-files -- workspace .short-drama db)
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($trackedOutputs.Count -gt 0) {
-            throw "Local workflow outputs must not be tracked ($($trackedOutputs.Count) files)."
-          }
+          fetch-depth: 0
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -37,35 +28,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,canvas]"
 
-      - name: Check Python and project configuration
-        run: |
-          python -m ruff check src tests scripts/ci/validate_ai_config.py scripts/tools/build_tts_snapshot.py scripts/tools/list_h3_models.py .agents/skills/zero-to-story/scripts/validate_creative_blueprint.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m ruff check scripts/ci/audit_instructions.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m ruff check src --select DTZ003,DTZ005,DTZ006
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $misplaced = @(git ls-files -- 'SKILL.md' '*/SKILL.md' | Where-Object { $_ -cnotmatch '^\.agents/skills/[^/]+/SKILL\.md$' })
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($misplaced.Count) { throw "Undiscoverable skills: $misplaced" }
-          python -m pyright
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/ci/validate_ai_config.py
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: web/canvas/package-lock.json
 
-      - name: Check Canvas frontend
+      - name: Install Canvas dependencies
         working-directory: web/canvas
-        run: |
-          npm ci
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm test -- --run
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm run build
+        run: npm ci
 
       - name: Install media test tools
         # Media assembly, audio and subtitle tests must run in CI, not skip
@@ -75,14 +46,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Command ffmpeg, ffprobe -ErrorAction Stop
 
-      - name: Run full test suite including real media
-        run: |
-          $report = Join-Path $env:RUNNER_TEMP 'tests.xml'
-          python -m pytest tests/ -v --tb=short --junitxml $report
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $audit = @('--junit', $report)
-          if ((git rev-list --count HEAD) -gt 1) { $audit += @('--base', 'HEAD^') }
-          python scripts/ci/audit_instructions.py @audit
+      - name: Check project, frontend, real media and regression evidence
+        env:
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          APPROVED_CRITERIA_SHA256: ${{ vars.APPROVED_CRITERIA_SHA256 }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python scripts/ci/check.py full --base "$env:CHECK_BASE"
 
   site:
     runs-on: windows-latest
@@ -96,4 +65,4 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[site]"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m mkdocs build --strict --site-dir (Join-Path $env:RUNNER_TEMP 'site')
+          python scripts/ci/check.py site

@@ -135,8 +135,8 @@ class _Reviews(_ServiceBase):
                     output_path=str(path),
                     output_sha256=digest,
                     evidence=evidence,
-                    end_state=end_state or {},
-                    unverified=unverified or [],
+                    end_state={} if end_state is None else end_state,
+                    unverified=[] if unverified is None else unverified,
                 ),
             )
         self._notify()
@@ -160,13 +160,16 @@ class _Reviews(_ServiceBase):
             raise ValueError("审片产物类型与任务不一致")
         with path.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        for output in run["outputs"]:
+            if Path(output["path"]).resolve() == path and output.get("sha256") not in (None, digest):
+                raise ValueError("审片文件 SHA-256 与回填记录不符，请核对原片或另存派生版")
         review = dict(
             decision=decision,
             output_path=str(path),
             output_sha256=digest,
             evidence=evidence,
-            end_state=end_state or {},
-            unverified=unverified or [],
+            end_state={} if end_state is None else end_state,
+            unverified=[] if unverified is None else unverified,
         )
         result = self.store.review_run(run_id, review, owner_token=owner_token)
         self._notify()

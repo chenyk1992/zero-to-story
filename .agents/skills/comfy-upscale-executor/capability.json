@@ -1,28 +1,18 @@
 {
   "id": "comfy-upscale",
-  "label": "本地视频超分（SeedVR2）",
+  "label": "本地视频超分（RelayVSR）",
   "node_types": ["video"],
   "execution": "script",
   "entrypoint": "scripts/execute.py",
   "requires_executables": ["comfy-mcp", "ffmpeg", "ffprobe"],
   "resource": {"key": "video", "capacity": 1},
-  "models": [{"id": "seedvr2-3b-int8", "label": "SeedVR2 3B INT8"}],
+  "models": [{"id": "relayvsr-int8", "label": "RelayVSR INT8"}],
   "modes": [{"id": "upscale", "label": "视频超分"}],
   "fields": [
-    {"key": "start_frame", "label": "起始帧", "type": "number", "integer": true, "min": 0},
-    {"key": "frame_count", "label": "处理帧数", "type": "number", "integer": true, "min": 1},
-    {"key": "target_width", "label": "输出宽度（留空自动等比）", "type": "number", "integer": true, "min": 2, "max": 1944},
-    {"key": "target_height", "label": "输出高度（留空自动等比）", "type": "number", "integer": true, "min": 2, "max": 1944},
-    {
-      "key": "chunk_mode",
-      "label": "显存分块模式",
-      "type": "select",
-      "options": [
-        {"value": "auto", "label": "自动按可用显存分块"},
-        {"value": "manual", "label": "保守分块（9 像素帧）"}
-      ]
-    },
-    {"key": "temporal_chunk_frames", "label": "手动分块帧数", "type": "number", "integer": true, "min": 9, "max": 9, "values": [9]}
+    {"key": "factor", "label": "放大倍率（×）", "type": "number", "integer": true, "values": [4, 2], "default": 4},
+    {"key": "detail", "label": "细节增强", "type": "number", "min": 0, "max": 1, "default": 0.7},
+    {"key": "start_frame", "label": "起始帧", "type": "number", "integer": true, "min": 0, "default": 0},
+    {"key": "frame_count", "label": "处理帧数（留空至片尾）", "type": "number", "integer": true, "min": 1}
   ],
   "input_rules": {
     "upscale": {

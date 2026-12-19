@@ -1,4 +1,4 @@
-"""Canvas worker entry point for local SeedVR2 video upscaling."""
+"""Canvas worker entry point for local RelayVSR video upscaling."""
 
 from __future__ import annotations
 

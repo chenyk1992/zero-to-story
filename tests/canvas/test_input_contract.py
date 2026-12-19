@@ -161,3 +161,34 @@ def test_installed_input_contracts(path: Path) -> None:
         if rule.get("any_of"):
             with pytest.raises(ValueError):
                 validate_input_contract({**sample, "inputs": {}}, contract)
+
+
+@pytest.mark.parametrize('guide', [False, True])
+def test_cast_references_keep_independent_opening_frame_and_audio(guide):
+    inputs = {
+        'reference_images': [{'path': 'a.png'}, {'path': 'b.png'}],
+        'reference_audios': [{'path': 'window.wav'}],
+    }
+    if guide:
+        inputs['first_frame'] = {'path': 'accepted-tail.png'}
+    validate_input_contract({**snapshot(), 'mode': 'r2v', 'inputs': inputs}, CAPABILITY)
+
+
+@pytest.mark.parametrize(('mode', 'ports', 'prefix'), [
+    ('r2v', ['first_frame'], False),
+    ('r2v', ['first_frame', 'last_frame', 'reference_images'], False),
+    ('fl2v', ['first_frame', 'last_frame', 'reference_images'], False),
+    ('i2v', ['first_frame', 'reference_images'], False),
+    ('r2v', ['first_frame', 'reference_videos'], True),
+    ('r2v', ['reference_images'], True),
+])
+def test_incompatible_cast_controls_are_rejected(mode, ports, prefix):
+    data = snapshot()
+    data['mode'] = mode
+    for port in ports:
+        asset = {'path': 'clip.mp4' if port == 'reference_videos' else 'a.png'}
+        data['inputs'][port] = [asset] if port.startswith('reference_') else asset
+    if prefix:
+        data['parameters']['frame_zero_video_guide'] = True
+    with pytest.raises(ValueError):
+        validate_input_contract(data, CAPABILITY)

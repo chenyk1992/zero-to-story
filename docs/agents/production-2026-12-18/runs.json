@@ -1,0 +1,248 @@
+{
+  "canvas": "71284ba0-8a22-4bb3-a0f5-df95c83e9c9f",
+  "parameters": {
+    "aspect_ratio": "16:9",
+    "duration": 5,
+    "megapixels": 0.6,
+    "model": "h3",
+    "options": {
+      "comfy": {
+        "attention": "auto",
+        "fps": 24,
+        "sampler_profile": "pika_flex_int8",
+        "seed": 287431,
+        "steps": 6,
+        "video_decode": "tiled"
+      }
+    },
+    "provider": "comfy"
+  },
+  "refs": {
+    "first.png": "25b843355811d9d979a7f1f0c34e749a838291feeb02f82a611685a9b6e1b39f",
+    "last.png": "ba92a22bdb5ff3f8439a5d457758880615f02762a2135ca77e041f179a5c690e",
+    "man.png": "87e3d340d8d380a294c0cd78f70edddc10b798b1efc7de9f9017b3294aa22742",
+    "woman.png": "dfcf1af75208c136520c3dc54272b392fbd888480b1aed52c12bbdb446217628"
+  },
+  "runs": [
+    {
+      "node": "T2VA",
+      "run_id": "94eee5bf-6e31-49c3-b4b3-1756436e32e7",
+      "request_id": "r7-base-20261218",
+      "canvas_version": 1,
+      "created_at": "2026-12-18T10:28:43.383Z",
+      "updated_at": "2026-12-18T10:30:21.528Z",
+      "seconds": 98.145,
+      "file": "workspace/projects/71284ba0-8a22-4bb3-a0f5-df95c83e9c9f/outputs/94eee5bf-6e31-49c3-b4b3-1756436e32e7/ca77f43e_000.mp4",
+      "sha256": "41d35cf8fc1685aef451d8cb6c45138098d49fe6ccbb11143a62cecde98fa277",
+      "bytes": 1274460,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1056,
+          "height": 608,
+          "r_frame_rate": "24/1",
+          "duration": "5.166667",
+          "nb_frames": "124"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0",
+          "duration": "5.167000",
+          "nb_frames": "163"
+        }
+      ],
+      "rgb_mae": [
+        0,
+        0
+      ],
+      "min_adjacent_mae": 0.042,
+      "audio_rms_dbfs": -30.78,
+      "peak_dbfs": -7.98,
+      "prompt": "integrated_multimodal_description: [Shot 1] Hand-drawn watercolor anime, soft cel shading, pale teal rain and a single warm shop lamp in a quiet stone alley. Locked eye-level medium two-shot, waist up, both faces and all hands clearly in frame throughout. At first the adult woman with a short black bob and cobalt blue hooded cape on the left holds a closed scarlet umbrella upright by the lower shaft. the silver-haired adult man in a chestnut brown coat on the right faces her, hands down. While offering the umbrella the adult woman with a short black bob and cobalt blue hooded cape on the left (S1) says softly in a clear warm female voice: <d>[Chinese] 伞给你。</d> the silver-haired adult man in a chestnut brown coat on the right stays silent. He reaches across with one hand to grasp the curved wooden handle above her grip. After he grips it firmly, she lets go completely and draws her empty hands back to her chest. In the final second he alone holds the closed red umbrella upright on the right. She looks at him. Keep both people in their original positions in one continuous shot.\n\noverall_soundscape: Steady light rain on cobblestones under one clear Mandarin line.\n\nnon_diegetic_music: N/A",
+      "asr": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "散给你",
+          "avg_logprob": -0.675
+        }
+      ]
+    },
+    {
+      "node": "I2VA",
+      "run_id": "046ea36d-6dbc-463b-857f-08960350a8d6",
+      "request_id": "r7-i2va-20261218",
+      "canvas_version": 2,
+      "created_at": "2026-12-18T10:36:53.671Z",
+      "updated_at": "2026-12-18T10:38:19.168Z",
+      "seconds": 85.497,
+      "file": "workspace/projects/71284ba0-8a22-4bb3-a0f5-df95c83e9c9f/outputs/046ea36d-6dbc-463b-857f-08960350a8d6/cbd8c44c_000.mp4",
+      "sha256": "32cb5869f5d86a63235a29f69b26300b7cd20eed0321bc972fc351626593a091",
+      "bytes": 1161648,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1056,
+          "height": 608,
+          "r_frame_rate": "24/1",
+          "duration": "5.166667",
+          "nb_frames": "124"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0",
+          "duration": "5.167000",
+          "nb_frames": "163"
+        }
+      ],
+      "rgb_mae": [
+        3.35,
+        6.87
+      ],
+      "min_adjacent_mae": 0.023,
+      "audio_rms_dbfs": -28.99,
+      "peak_dbfs": -6.17,
+      "prompt": "For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.\n\nintegrated_multimodal_description: [Shot 1] Hand-drawn watercolor anime, soft cel shading, pale teal rain and a single warm shop lamp in a quiet stone alley. Locked eye-level medium two-shot, waist up, both faces and all hands clearly in frame throughout. At first the adult woman with a short black bob and cobalt blue hooded cape on the left holds a closed scarlet umbrella upright by the lower shaft. the silver-haired adult man in a chestnut brown coat on the right faces her, hands down. While offering the umbrella the adult woman with a short black bob and cobalt blue hooded cape on the left (S1) says softly in a clear warm female voice: <d>[Chinese] 伞给你。</d> the silver-haired adult man in a chestnut brown coat on the right stays silent. He reaches across with one hand to grasp the curved wooden handle above her grip. After he grips it firmly, she lets go completely and draws her empty hands back to her chest. In the final second he alone holds the closed red umbrella upright on the right. She looks at him. Keep both people in their original positions in one continuous shot.\n\noverall_soundscape: Steady light rain on cobblestones under one clear Mandarin line.\n\nnon_diegetic_music: N/A",
+      "asr": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "散给你",
+          "avg_logprob": -0.608
+        }
+      ]
+    },
+    {
+      "node": "FL2VA",
+      "run_id": "e4c9f8dd-2f4b-4d92-9e4d-a6d1969d6f98",
+      "request_id": "r7-fl2va-20261218",
+      "canvas_version": 2,
+      "created_at": "2026-12-18T10:38:19.817Z",
+      "updated_at": "2026-12-18T10:39:52.200Z",
+      "seconds": 92.383,
+      "file": "workspace/projects/71284ba0-8a22-4bb3-a0f5-df95c83e9c9f/outputs/e4c9f8dd-2f4b-4d92-9e4d-a6d1969d6f98/80dca9c9_000.mp4",
+      "sha256": "92e350efe99bcb5765c80a289045f44856c33ee6eee26b1a8a2b48f99a26d43e",
+      "bytes": 1116951,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1056,
+          "height": 608,
+          "r_frame_rate": "24/1",
+          "duration": "5.166667",
+          "nb_frames": "124"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0",
+          "duration": "5.167000",
+          "nb_frames": "163"
+        }
+      ],
+      "rgb_mae": [
+        3.09,
+        3.37
+      ],
+      "min_adjacent_mae": 0.024,
+      "audio_rms_dbfs": -29.72,
+      "peak_dbfs": -7.52,
+      "prompt": "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 5.00-second mark of the target video.\n\nintegrated_multimodal_description: [Shot 1] Hand-drawn watercolor anime, soft cel shading, pale teal rain and a single warm shop lamp in a quiet stone alley. Locked eye-level medium two-shot, waist up, both faces and all hands clearly in frame throughout. At first the adult woman with a short black bob and cobalt blue hooded cape on the left holds a closed scarlet umbrella upright by the lower shaft. the silver-haired adult man in a chestnut brown coat on the right faces her, hands down. While offering the umbrella the adult woman with a short black bob and cobalt blue hooded cape on the left (S1) says softly in a clear warm female voice: <d>[Chinese] 伞给你。</d> the silver-haired adult man in a chestnut brown coat on the right stays silent. He reaches across with one hand to grasp the curved wooden handle above her grip. After he grips it firmly, she lets go completely and draws her empty hands back to her chest. In the final second he alone holds the closed red umbrella upright on the right. She looks at him. Keep both people in their original positions in one continuous shot.\n\noverall_soundscape: Steady light rain on cobblestones under one clear Mandarin line.\n\nnon_diegetic_music: N/A",
+      "asr": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "散给你",
+          "avg_logprob": -0.647
+        }
+      ]
+    },
+    {
+      "node": "R2V",
+      "run_id": "e42f10a6-0172-4e0a-a510-339541bd6fea",
+      "request_id": "r7-r2v-20261218",
+      "canvas_version": 2,
+      "created_at": "2026-12-18T10:39:52.764Z",
+      "updated_at": "2026-12-18T10:41:26.729Z",
+      "seconds": 93.965,
+      "file": "workspace/projects/71284ba0-8a22-4bb3-a0f5-df95c83e9c9f/outputs/e42f10a6-0172-4e0a-a510-339541bd6fea/c7a30a82_000.mp4",
+      "sha256": "e05b7ddbbba1e47d8f7dd40b999807e2ea0430256e3cab5fef69ea4277e13ba8",
+      "bytes": 1163988,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1056,
+          "height": 608,
+          "r_frame_rate": "24/1",
+          "duration": "5.166667",
+          "nb_frames": "124"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0",
+          "duration": "5.167000",
+          "nb_frames": "163"
+        }
+      ],
+      "rgb_mae": [
+        46.43,
+        46.7
+      ],
+      "min_adjacent_mae": 0.047,
+      "audio_rms_dbfs": -21.33,
+      "peak_dbfs": 0.84,
+      "prompt": "subject_definitions:\n<Subject 1> is the adult woman with a short black bob and cobalt blue hooded cape on the left in <Picture 1>.\n<Subject 2> is the silver-haired adult man in a chestnut brown coat on the right in <Picture 2>.\nsummary: [reference generation] A woman hands a closed red umbrella to a man in a rainy alley.\nretention_analysis:\n<Subject 1>: fully_preserved - face and costume from <Picture 1>.\n<Subject 2>: fully_preserved - face and costume from <Picture 2>.\ndetailed_description: [Shot 1] Hand-drawn watercolor anime, soft cel shading, pale teal rain and a single warm shop lamp in a quiet stone alley. Locked eye-level medium two-shot, waist up, both faces and all hands clearly in frame throughout. At first <Subject 1> holds a closed scarlet umbrella upright by the lower shaft. <Subject 2> faces her, hands down. While offering the umbrella <Subject 1> (S1) says softly in a clear warm female voice: <d>[Chinese] 伞给你。</d> <Subject 2> stays silent. He reaches across with one hand to grasp the curved wooden handle above her grip. After he grips it firmly, she lets go completely and draws her empty hands back to her chest. In the final second he alone holds the closed red umbrella upright on the right. She looks at him. Keep both people in their original positions in one continuous shot.\noverall_soundscape: Steady light rain on cobblestones under one clear Mandarin line.\n\nnon_diegetic_music: N/A",
+      "asr": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "散给你",
+          "avg_logprob": -0.666
+        }
+      ]
+    },
+    {
+      "node": "R2Vfirst",
+      "run_id": "a8f825fe-300c-457f-968a-b2b2f0f97088",
+      "request_id": "r7-r2vfirst-20261218",
+      "canvas_version": 2,
+      "created_at": "2026-12-18T10:41:27.238Z",
+      "updated_at": "2026-12-18T10:44:58.298Z",
+      "seconds": 211.06,
+      "file": "workspace/projects/71284ba0-8a22-4bb3-a0f5-df95c83e9c9f/outputs/a8f825fe-300c-457f-968a-b2b2f0f97088/f8035e14_000.mp4",
+      "sha256": "8a975ed96ed3b6f690c851091475f2f285f090547b30906d14e203376323e9ff",
+      "bytes": 1192162,
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1056,
+          "height": 608,
+          "r_frame_rate": "24/1",
+          "duration": "5.166667",
+          "nb_frames": "124"
+        },
+        {
+          "codec_name": "aac",
+          "r_frame_rate": "0/0",
+          "duration": "5.167000",
+          "nb_frames": "163"
+        }
+      ],
+      "rgb_mae": [
+        4.71,
+        16
+      ],
+      "min_adjacent_mae": 0.02,
+      "audio_rms_dbfs": -22.26,
+      "peak_dbfs": -0.75,
+      "prompt": "subject_definitions:\n<Subject 1> is the adult woman with a short black bob and cobalt blue hooded cape on the left in <Picture 1>.\n<Subject 2> is the silver-haired adult man in a chestnut brown coat on the right in <Picture 2>.\nsummary: [reference generation] A woman hands a closed red umbrella to a man in a rainy alley.\nretention_analysis:\n<Subject 1>: fully_preserved - face and costume from <Picture 1>.\n<Subject 2>: fully_preserved - face and costume from <Picture 2>.\ndetailed_description: [Shot 1] Hand-drawn watercolor anime, soft cel shading, pale teal rain and a single warm shop lamp in a quiet stone alley. Locked eye-level medium two-shot, waist up, both faces and all hands clearly in frame throughout. At first <Subject 1> holds a closed scarlet umbrella upright by the lower shaft. <Subject 2> faces her, hands down. While offering the umbrella <Subject 1> (S1) says softly in a clear warm female voice: <d>[Chinese] 伞给你。</d> <Subject 2> stays silent. He reaches across with one hand to grasp the curved wooden handle above her grip. After he grips it firmly, she lets go completely and draws her empty hands back to her chest. In the final second he alone holds the closed red umbrella upright on the right. She looks at him. Keep both people in their original positions in one continuous shot.\noverall_soundscape: Steady light rain on cobblestones under one clear Mandarin line.\n\nnon_diegetic_music: N/A",
+      "asr": [
+        {
+          "start": 0,
+          "end": 2,
+          "text": "散给你",
+          "avg_logprob": -0.639
+        }
+      ]
+    }
+  ]
+}

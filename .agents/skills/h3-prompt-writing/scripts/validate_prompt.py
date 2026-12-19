@@ -13,6 +13,7 @@ from urllib.parse import quote, urlencode
 
 from h3_prompt_lint import lint_snapshot
 
+from lfo.canvas.continuity_check import inspect_handoff
 from lfo.canvas.graph import resolve_snapshot
 from lfo.runtime.client import CanvasClient
 from lfo.runtime.settings import CanvasSettings
@@ -55,6 +56,14 @@ def inspect_canvas(
             return _unavailable(canvas_id, node_id, first_version, "readiness 对应的画布版本已变化。")
         first_snapshot = resolve_snapshot(first_canvas, node_id, first_runs)
         first_digest = _digest_json(first_snapshot)
+
+        def handoff(canvas, runs, snapshot):
+            if not blueprint or not panel_id:
+                return []
+            root = getattr(getattr(client, "settings", None), "media_root", None)
+            return inspect_handoff(blueprint, panel_id, snapshot, canvas, runs, root)
+
+        first_checks = handoff(first_canvas, first_runs, first_snapshot)
         lint = lint_snapshot(
             first_snapshot, blueprint=blueprint, panel_id=panel_id, post_dialogue_ids=post_dialogue_ids
         )
@@ -67,10 +76,12 @@ def inspect_canvas(
         second_snapshot = resolve_snapshot(second_canvas, node_id, second_runs)
         if _digest_json(second_snapshot) != first_digest:
             return _unavailable(canvas_id, node_id, second_version, "检查期间有效输入发生变化。")
+        if first_checks != handoff(second_canvas, second_runs, second_snapshot):
+            return _unavailable(canvas_id, node_id, second_version, "检查期间采用状态或绑定文件已变化。")
     except (KeyError, TypeError, ValueError) as exc:
         return _unavailable(canvas_id, node_id, None, f"无法读取当前 Canvas 输入: {exc}")
 
-    findings = [asdict(finding) for finding in lint.findings]
+    findings = [asdict(finding) for finding in lint.findings] + first_checks
     if any(finding["severity"] == "error" for finding in findings):
         status = "failed"
     elif findings or lint.unverified:
@@ -143,7 +154,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--url")
     parser.add_argument("--blueprint", type=Path)
     parser.add_argument("--panel-id")
-    parser.add_argument("--post-dialogue-id", action="append", default=[], help="当前创作源明确交后期的对白 ID，可重复指定。")
+    parser.add_argument("--post-dialogue-id", action="append", default=[], help="当前创作源明确交后期的对白 ID, 可重复指定。")
     parser.add_argument("--json", action="store_true")
     return parser
 

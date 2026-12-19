@@ -30,8 +30,8 @@ def service(tmp_path, monkeypatch):
 
 def graph():
     return {"nodes": [{"id": "image", "type": "image", "position": {"x": 0, "y": 0},
-                       "data": {"prompt": "night", "provider": "codex-imagegen",
-                                "model": "image_gen", "mode": "create"}}], "edges": []}
+                       "data": {"prompt": "night", "provider": "pi-imagegen",
+                                "model": "default", "mode": "create"}}], "edges": []}
 
 
 def test_singing_preflight_blocks_before_creation_and_freezes_selected_audio(service):

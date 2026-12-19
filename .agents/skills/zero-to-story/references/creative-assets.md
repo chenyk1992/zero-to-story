@@ -32,7 +32,7 @@
 
 ## 图片后端选择
 
-角色卡、场景/道具图、关键帧和整张分镜板可在 Canvas 图片节点选择当前已接入的图片能力：本地 Qwen Image 2.1（`comfy-qwen-image`，1～10 张参考与尺寸规范见 [Qwen 图片指南](../../../../guides/qwen-image.md)）、本地 MiniMax H3 Image（`comfy-h3-image`，1～16 张参考与 `<Picture N>` 标记见 [H3 图片指南](../../../../guides/h3-image.md)）、本机 AIStudio Nano Banana（`aistudio-image`，最多 14 张参考）、本机 Codex CLI 生图（`codex-cli-image`）或具备真实工具的宿主图片能力。沿用下文相同模板和验收要求；明确后端后按其当前 capability 准备真实输入与图号语法，不静默回退。
+角色卡、场景/道具图、关键帧和整张分镜板可在 Canvas 图片节点选择当前已接入的图片能力：本地 Qwen Image 2.1（`comfy-qwen-image`，1～10 张参考与尺寸规范见 [Qwen 图片指南](../../../../guides/qwen-image.md)）、本地 MiniMax H3 Image（`comfy-h3-image`，1～16 张参考与 `<Picture N>` 标记见 [H3 图片指南](../../../../guides/h3-image.md)）、本机 AIStudio Nano Banana（`aistudio-image`，最多 14 张参考）或北极星默认图片能力（`pi-imagegen`，按当前宿主工具执行）。沿用下文相同模板和验收要求，明确后端后按其当前 capability 准备真实输入与图号语法，不静默回退。
 
 ## 角色设定图
 

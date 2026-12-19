@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 from lfo.canvas.service import CanvasService
 from lfo.runtime.settings import CanvasSettings
@@ -17,8 +20,8 @@ def _image_graph(asset: Path | None = None) -> dict[str, object]:
             "position": {"x": 0, "y": 0},
             "data": {
                 "prompt": "测试画面",
-                "provider": "codex-imagegen",
-                "model": "image_gen",
+                "provider": "pi-imagegen",
+                "model": "default",
                 "mode": "create",
             },
         }
@@ -57,12 +60,12 @@ def _settings(root: Path, data_dir: Path, media_root: Path) -> CanvasSettings:
 
 
 def _write_image_capability(project: Path) -> None:
-    skill = project / ".agents" / "skills" / "codex-imagegen"
+    skill = project / ".agents" / "skills" / "pi-imagegen"
     skill.mkdir(parents=True)
     (skill / "capability.json").write_text(
         json.dumps(
             {
-                "id": "codex-imagegen",
+                "id": "pi-imagegen",
                 "label": "test image agent",
                 "node_types": ["image"],
                 "execution": "agent",
@@ -75,7 +78,8 @@ def _write_image_capability(project: Path) -> None:
     )
 
 
-def test_replacing_asset_bytes_marks_existing_run_stale(tmp_path: Path) -> None:
+@pytest.mark.parametrize('replacement', [b'replacement-with-different-bytes', b'modified'])
+def test_replacing_asset_bytes_marks_existing_run_stale(tmp_path: Path, replacement: bytes) -> None:
     project = tmp_path / "project"
     project.mkdir()
     _write_image_capability(project)
@@ -87,7 +91,10 @@ def test_replacing_asset_bytes_marks_existing_run_stale(tmp_path: Path) -> None:
     try:
         canvas = service.store.create_canvas("asset", _image_graph(asset))
         service.confirm(canvas["id"], "image-one", canvas["version"], "asset-review")
-        asset.write_bytes(b"replacement-with-different-bytes")
+        assert service.runs(canvas['id'])[0]['matches_current'] is True
+        previous = asset.stat()
+        asset.write_bytes(replacement)
+        os.utime(asset, ns=(previous.st_atime_ns, previous.st_mtime_ns))
         assert service.runs(canvas["id"])[0]["matches_current"] is False
     finally:
         service.close()

@@ -209,7 +209,7 @@ describe('media card controls', () => {
     expect(render(node).querySelector('.node-provider')?.textContent).toBe('待选生成方式');
     node.data.provider = 'custom-studio';
     expect(render(node).querySelector('.node-provider')?.textContent).toBe('custom-studio');
-    node.data.provider = 'codex-imagegen';
+    node.data.provider = 'pi-imagegen';
     expect(render(node).querySelector('.node-provider')?.textContent).toBe('内置生图');
     node.data.provider = 'comfy-qwen-image';
     node.data.mode = 'reference';

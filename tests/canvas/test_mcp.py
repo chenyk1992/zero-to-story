@@ -119,8 +119,8 @@ def test_stdio_mcp_reads_and_edits_the_same_http_canvas(tmp_path):
                                     "position": {"x": 20, "y": 30},
                                     "data": {
                                         "prompt": "对话写入的提示词",
-                                        "provider": "codex-imagegen",
-                                        "model": "image_gen",
+                                        "provider": "pi-imagegen",
+                                        "model": "default",
                                         "mode": "create",
                                     },
                                 },
@@ -172,8 +172,18 @@ def test_stdio_mcp_reads_and_edits_the_same_http_canvas(tmp_path):
                 assert stale_page.isError
                 next_packet = await session.call_tool("canvas_next", {"canvas_id": canvas["id"], "session_id": "other-session"})
                 assert next_packet.structuredContent["status"] == "unregistered"
-                run = service.confirm(updated["id"], "image-one", updated["version"], "review-mcp")
-                claimed = service.claim_agent(run["id"], ["image_gen"])
+                item = {"node_id": "image-one", "request_id": "review-mcp"}
+                target = {"canvas_id": updated["id"], "version": updated["version"]}
+                run = (await session.call_tool("canvas_execute", {**target, **item})).structuredContent
+                assert run == service.run_summary(run["id"])
+                assert "snapshot" not in run and run["status"] == "pending_agent"
+                batch = await session.call_tool("canvas_execute_batch", {**target, "items": [item]})
+                assert batch.structuredContent["runs"] == [run]
+                for scope in ({}, {"canvas_id": updated["id"]}):
+                    assert (await session.call_tool("canvas_runs", scope)).structuredContent == {"runs": [run]}
+                frozen = await session.call_tool("canvas_run", {"run_id": run["id"], "full": True})
+                assert frozen.structuredContent["snapshot"]["prompt"] == "对话写入的提示词"
+                claimed = service.claim_agent(run["id"], ["GenerateImages"])
                 output = tmp_path / "original.png"
                 output.write_bytes(b"image")
                 done = service.complete_agent(
@@ -230,7 +240,7 @@ def test_stdio_mcp_reads_and_edits_the_same_http_canvas(tmp_path):
                 recovery_run = service.confirm(
                     updated["id"], "image-one", updated["version"], "recovery-mcp"
                 )
-                execution_owner = service.claim_agent(recovery_run["id"], ["image_gen"])[
+                execution_owner = service.claim_agent(recovery_run["id"], ["GenerateImages"])[
                     "owner_token"
                 ]
                 service.complete_agent(

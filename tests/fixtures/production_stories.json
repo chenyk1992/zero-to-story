@@ -1,0 +1,73 @@
+[
+  {
+    "id":"locker", "title":"寄存柜里的雨", "place":"an empty railway cloakroom at closing time, rain streaking the windows", "sound":"Rain against glass and a faint fluorescent buzz.",
+    "cast":{"Lin":"a short-haired woman in a blue raincoat","He":"a silver-haired man in a brown coat"}, "prop":"key", "owner":"Lin",
+    "shots":[
+      ["林握着铜钥匙绕过空长凳，何守在柜边。","A slow lateral move follows Lin around the bench, brass key in her fist. He guards a locker.","Lin","谁寄的？","Lin"],
+      ["何把湿漉漉的寄存票贴到玻璃上。","Over Lin's shoulder He presses a wet ticket to the glass.","He","你自己。","Lin"],
+      ["林盯住票角熟悉的折痕。","Close on Lin flattening one dog-eared corner with her free hand.","Lin","我没来过。","Lin"],
+      ["何摊开手掌，林交出钥匙。","In profile Lin puts the brass key in the open palm of He and releases it.","","","He"],
+      ["何插钥匙，柜门弹开半寸。","A tight push follows He turning the key until the latch springs open. He takes the key back.","","","He"],
+      ["柜里一件同款蓝雨衣还在滴水。","From behind He a second blue raincoat drips inside the locker. Lin stiffens.","","","He"],
+      ["林翻出内袋，里面露出两张一样的寄存票。","Lin turns the pocket inside out and two identical wet tickets slide onto the bench.","Lin","怎么有两张？","He"],
+      ["何慢慢合上隔壁的柜门，露出另一件棕外套。","Tracking sideways, He eases the next locker shut over a duplicate brown coat. Lin watches.","He","还有我的。","He"]
+    ]
+  },
+  {
+    "id":"platform", "title":"第三张车票", "place":"a ferry pier at dawn, a white canvas sail hanging between the passengers", "sound":"River water and the wooden planks creaking.",
+    "cast":{"Yun":"a woman in a green scarf","Bo":"a man in round glasses","Shan":"an older woman in a red vest"},"prop":"ticket","owner":"Yun",
+    "shots":[
+      ["云在栈桥口举着两张票，博扶着行李。","Yun fans two tickets in the foreground. Bo rests one hand on a suitcase.","Yun","两张，够了。","Yun"],
+      ["珊把箱子推回岸边。","A low angle catches Shan pushing the suitcase shoreward.","Shan","谁说我要走？","Yun"],
+      ["博从箱底撕下一张褪色的票。","Bo peels a separate faded stub from the underside of the case.","Bo","那这个呢？","Yun"],
+      ["白帆挡住云，云在画外接话。","A loose sail obscures Yun as Bo pauses by the case. The speaker remains out of sight.","Yun","那是爸爸的。","Yun"],
+      ["珊按住那张旧票。","In close profile Shan presses her thumb against the old stub still in the hand of Bo.","Shan","他没赶上。","Yun"],
+      ["帆布掀开，云把两张新票交给博。","The sail lifts. Yun hands both fresh tickets to Bo who takes them with his other hand.","","","Bo"],
+      ["反打到珊，博的眼镜在前景一闪。","Reverse angle toward Shan. The rim of the glasses on Bo catches light in the foreground.","Shan","你们去吧。","Bo"],
+      ["博拆开两张新票，把它们叠在旧票上。","Overhead view of Bo stacking both fresh tickets on the old stub.","Bo","我们都不走。","Bo"],
+      ["云把箱子打开，露出一叠空白画纸。","Yun opens the case to reveal a stack of blank drawing paper.","Yun","等一班船。","Bo"],
+      ["珊抽出一张纸对着渡轮比画。","Shan holds up one blank sheet against the ferry silhouette.","","","Bo"],
+      ["博沿着票边画出船舷。","Close on Bo using the ticket edges as a ruler to sketch a hull on the sheet.","","","Bo"],
+      ["三个人在画里的船上多画了一个人。","Yun adds a fourth tiny silhouette to the three figures in the sketch as Shan leans in and Bo smiles.","Shan","这次赶上了。","Bo"]
+    ]
+  },
+  {
+    "id":"clock", "title":"慢一分钟", "place":"a clock repair shop with a large circular street window", "sound":"Soft escapement clicks and the distant street.",
+    "cast":{"An":"an adult woman with a crescent scar on her right brow wearing a rust red coat","Fan":"a clockmaker with thick eyebrows and a navy work apron"},"prop":"watch","owner":"An", "flashback":[5,9],"past":{"An":"the same adult woman with a crescent scar on her right brow in a white summer blouse","Fan":"the same clockmaker with thick eyebrows in a gray shirt"},
+    "shots":[
+      ["安推门，取出停摆的怀表。","An pulls a silver pocket watch from her coat as the door swings closed.","An","又停了。","An"],
+      ["范摘下放大镜，望向表盖的凹痕。","Fan lowers his loupe and studies a dent in the watch lid.","Fan","还留着呢。","An"],
+      ["安把怀表递到范手中。","An releases the watch into the waiting hands of Fan.","","","Fan"],
+      ["范用拇指压住表冠。","Macro push toward the thumb of Fan resting on the watch crown.","","","Fan"],
+      ["回忆，穿白衫的安在同一个窗边摊开手。","In warm summer sunlight An offers her empty palm by the circular window. Fan holds the watch.","An","借我一分钟。","Fan"],
+      ["范把指针往回拨了一格。","Fan rolls the crown back a single minute mark.","Fan","只有一分钟。","Fan"],
+      ["范把表放入安的手掌。","Fan sets the watch in the open palm of An and lets go.","","","An"],
+      ["安按下表盖，奔向门口。","An snaps the lid shut and hurries to the door.","","","An"],
+      ["安回头，范把门撑住。","An looks back with the watch still in hand while Fan holds the shop door open.","An","你等我。","An"],
+      ["回到现实，范的拇指仍压在表冠上。","Return to cool daylight. Fan still rests his thumb on the crown as An waits in her red coat.","","","Fan"],
+      ["范松开手指，秒针开始跳。","Fan lifts his thumb and the silver watch starts ticking.","Fan","这次准了。","Fan"],
+      ["安摇头，指向窗外。","An shakes her head and points to the street beyond the window.","An","慢一分钟吧。","Fan"],
+      ["范把表交还给安。","Fan slides the watch back into the hand of An and releases it.","","","An"],
+      ["安用空着的手撑住店门。","An holds the door open with her free hand while the watch stays in her other hand.","An","一起走。","An"],
+      ["范翻过歇业牌，与安并肩走出门。","Fan turns the plain wooden sign over and walks out beside An, the watch still in her hand.","","","An"]
+    ]
+  },
+  {
+    "id":"duet", "title":"沿岸轮唱", "place":"a riverbank stage at blue hour", "sound":"The assigned five-second duet window, alternating lead vocals over brushed drums.","cast":{"Yue":"a woman with cropped curls in a yellow jacket","Chuan":"a man with a high ponytail and a dark blue vest"},"prop":"mic","owner":"Yue",
+    "shots":[
+      ["月独唱，川听。","Yue sings into the microphone while Chuan listens with lips closed. Yue then hands it to Chuan.","Yue","灯沿着河岸走","Chuan"],
+      ["川独唱，结尾把话筒交还。","Chuan sings while Yue silently counts the beat. Chuan hands the microphone back to Yue.","Chuan","我沿着灯影游","Yue"],
+      ["月接唱，最后一拍交出话筒。","Yue sings the reply then passes the microphone to Chuan on the last beat.","Yue","风把船推回头","Chuan"],
+      ["川唱尾句，月收起节拍手势。","Chuan sings the final line and keeps the microphone as Yue lets her counting hand fall.","Chuan","你在桥边等候","Chuan"]
+    ]
+  },
+  {
+    "id":"notebook", "title":"墨舟 · 翻页", "place":"a printmaker's clean oak desk under a soft skylight", "sound":"Paper rustling and a pencil on paper.","cast":{"Qing":"a printmaker wearing a rolled indigo sleeve"},"prop":"book","owner":"unheld","brand":"墨舟","price":89,
+    "shots":[
+      ["青拿起白色笔记本。","Qing lifts the white notebook from the oak desk into a shaft of light.","","","Qing"],
+      ["青翻开空白页，拇指压住装订线。","Qing opens the notebook to a blank page, holding the spine with one thumb.","","","Qing"],
+      ["青画一条船，把本子平放。","Qing draws a tiny boat then lays the open book flat on the desk and lets go.","","","unheld"],
+      ["留出右侧落版，后期排品牌和现价。","The camera settles on the notebook at frame left with clean negative space on the right for a later title. Keep the book still.","","","unheld"]
+    ]
+  }
+]

@@ -1,5 +1,5 @@
 # ruff: noqa: RUF001 -- Chinese interface messages intentionally use Chinese punctuation.
-"""Canvas-only SeedVR2 video upscaling through the shared Comfy MCP transport."""
+"""Canvas-only RelayVSR video upscaling through the shared Comfy MCP transport."""
 
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ from lfo.contracts.input_contract import validate_input_contract
 from lfo.io.ffmpeg import MediaCommandError, run_command
 
 SKILL_ROOT = Path(__file__).resolve().parents[4] / ".agents/skills/comfy-upscale-executor"
-MODEL_NAME = "seedvr2_3b_int8_convrot.safetensors"
-VAE_NAME = "seedvr2_ema_vae_fp16.safetensors"
+WEIGHTS = {
+    2: ("relayvsr_x2_lightx2v_int8_convrot.safetensors", "relayvsr_flash_vae_x2_fp32.safetensors"),
+    4: ("relayvsr_x4_int8_convrot.safetensors", "relayvsr_flash_vae_x4_fp32.safetensors"),
+}
 MAX_DURATION_SECONDS = 15.0
-MAX_LONG_EDGE = 1944
-MAX_SHORT_EDGE = 1080
 
 
 def probe_video(path: Path) -> dict[str, Any]:
@@ -81,6 +81,7 @@ def probe_video(path: Path) -> dict[str, Any]:
         "fps": fps,
         "frame_count": frame_count,
         "duration_seconds": frame_count / fps,
+        "audio_codec": next((item.get("codec_name") for item in streams if item.get("codec_type") == "audio"), None),
         "has_audio": any(isinstance(item, dict) and item.get("codec_type") == "audio" for item in streams),
     }
 
@@ -110,9 +111,9 @@ def normalize_snapshot(snapshot: dict[str, Any], *, probe_fn=None) -> dict[str, 
     if not isinstance(snapshot, dict):
         raise ValueError("超分运行快照必须是对象")
     if (snapshot.get("node_type"), snapshot.get("provider"), snapshot.get("model"), snapshot.get("mode")) != (
-        "video", "comfy-upscale", "seedvr2-3b-int8", "upscale"
+        "video", "comfy-upscale", "relayvsr-int8", "upscale"
     ):
-        raise ValueError("不是已选择 SeedVR2 3B INT8 的画布超分任务")
+        raise ValueError("不是已选择 RelayVSR INT8 的画布超分任务")
     if not isinstance(snapshot.get("parameters"), dict) or not isinstance(snapshot.get("inputs"), dict):
         raise ValueError("超分参数与输入必须是对象")
     capability = read_skill_capability(SKILL_ROOT)
@@ -143,24 +144,11 @@ def normalize_snapshot(snapshot: dict[str, Any], *, probe_fn=None) -> dict[str, 
     if duration > MAX_DURATION_SECONDS:
         raise ValueError(f"单次超分最长支持 {MAX_DURATION_SECONDS:g} 秒；请在工作流内裁短片段")
 
-    width, height = resolve_proportional_target_size(
-        source["width"],
-        source["height"],
-        target_width=params.get("target_width"),
-        target_height=params.get("target_height"),
-    )
-
-    chunk_mode = _default_if_unset(params.get("chunk_mode"), "auto")
-    if chunk_mode not in {"auto", "manual"}:
-        raise ValueError("chunk_mode 只支持 auto 或 manual")
-    raw_chunk_frames = params.get("temporal_chunk_frames")
-    chunk_frames = _strict_int(9 if raw_chunk_frames in (None, "") else raw_chunk_frames,
-                               "temporal_chunk_frames", minimum=9)
-    if chunk_mode == "manual" and chunk_frames != 9:
-        raise ValueError("为控制显存，manual temporal chunk 目前固定为 9 个像素帧")
-    if chunk_mode == "auto" and params.get("temporal_chunk_frames") not in (None, "", 9):
-        raise ValueError("auto 模式不接受 temporal_chunk_frames 覆盖")
-
+    factor = _strict_int(_default_if_unset(params.get("factor"), 4), "factor", minimum=2)
+    detail = _default_if_unset(params.get("detail"), 0.7)
+    if factor not in WEIGHTS or isinstance(detail, bool) or not 0 <= detail <= 1:
+        raise ValueError("仅支持 2× 或 4×，细节强度应在 0 到 1 之间")
+    model, vae = WEIGHTS[factor]
     prefix = hashlib.sha256(request_id.encode("utf-8")).hexdigest()[:24]
     try:
         with source_path.open("rb") as stream:
@@ -174,11 +162,13 @@ def normalize_snapshot(snapshot: dict[str, Any], *, probe_fn=None) -> dict[str, 
         "frame_count": frame_count,
         "start_time": start_frame / source["fps"],
         "duration_seconds": duration,
-        "width": width,
-        "height": height,
-        "chunk_mode": chunk_mode,
-        "temporal_chunk_frames": chunk_frames if chunk_mode == "manual" else None,
-        "seed": int.from_bytes(hashlib.sha256(request_id.encode("utf-8")).digest()[:8], "big") % (2**53),
+        "width": source["width"] * factor,
+        "height": source["height"] * factor,
+        "factor": factor,
+        "detail": float(detail),
+        "model": model,
+        "vae": vae,
+        "seed": 42,
         "filename_prefix": f"canvas/upscale/{prefix}/upscaled",
     }
 
@@ -193,69 +183,16 @@ def _default_if_unset(value: Any, default: Any) -> Any:
     return default if value is None or value == "" else value
 
 
-def _round_even(value: float) -> int:
-    return max(2, round(value / 2.0) * 2)
-
-
-def resolve_proportional_target_size(
-    source_width: int,
-    source_height: int,
-    *,
-    target_width: Any = None,
-    target_height: Any = None,
-) -> tuple[int, int]:
-    """Resolve an even, aspect-preserving target size within the bounded upscale envelope."""
-    has_width = target_width is not None and target_width != ""
-    has_height = target_height is not None and target_height != ""
-    if not has_width and not has_height:
-        max_w, max_h = (
-            (MAX_LONG_EDGE, MAX_SHORT_EDGE)
-            if source_width >= source_height
-            else (MAX_SHORT_EDGE, MAX_LONG_EDGE)
-        )
-        if source_width > max_w or source_height > max_h:
-            raise ValueError(
-                f"源视频尺寸（{source_width}×{source_height}）已超过当前超分上限（长边不超过 {MAX_LONG_EDGE}、短边不超过 {MAX_SHORT_EDGE}）"
-            )
-        if max_w / source_width <= max_h / source_height:
-            width = max_w
-            height = min(max_h, _round_even(max_w * source_height / source_width))
-        else:
-            height = max_h
-            width = min(max_w, _round_even(max_h * source_width / source_height))
-    elif has_width and not has_height:
-        width = _strict_int(target_width, "target_width", minimum=2)
-        height = _round_even(width * source_height / source_width)
-    elif has_height and not has_width:
-        height = _strict_int(target_height, "target_height", minimum=2)
-        width = _round_even(height * source_width / source_height)
-    else:
-        width = _strict_int(target_width, "target_width", minimum=2)
-        height = _strict_int(target_height, "target_height", minimum=2)
-
-    if max(width, height) > MAX_LONG_EDGE or min(width, height) > MAX_SHORT_EDGE or width % 2 or height % 2:
-        raise ValueError(f"目标尺寸须为偶数且长边不超过 {MAX_LONG_EDGE}、短边不超过 {MAX_SHORT_EDGE}")
-    source_ratio = source_width / source_height
-    target_ratio = width / height
-    ratio_tolerance = max(0.002, 1.0 / min(width, height) + 1e-6)
-    if abs(target_ratio / source_ratio - 1.0) > ratio_tolerance:
-        raise ValueError("目标尺寸须与源视频保持等比；留空将按源视频比例自动推算，不做非等比拉伸")
-    if width < source_width or height < source_height:
-        raise ValueError("目标尺寸必须大于或等于源视频尺寸")
-    return width, height
-
-
 def prepare_workflow(snapshot: dict[str, Any], upload_token: str, *, probe_fn=None) -> tuple[dict[str, Any], dict[str, Any]]:
     normalized = normalize_snapshot(snapshot, probe_fn=probe_fn)
     workflow: dict[str, Any] = {
         "1": {"class_type": "LoadVideo", "inputs": {"file": upload_token}},
-        "2": {"class_type": "VAELoader", "inputs": {"vae_name": VAE_NAME}},
-        "3": {"class_type": "UNETLoader", "inputs": {"unet_name": MODEL_NAME, "weight_dtype": "default"}},
-        "4": {"class_type": "CanvasSeedVR2BoundedUpscale", "inputs": {
+        "2": {"class_type": "VAELoader", "inputs": {"vae_name": normalized["vae"]}},
+        "3": {"class_type": "UNETLoader", "inputs": {"unet_name": normalized["model"], "weight_dtype": "default"}},
+        "4": {"class_type": "CanvasRelayVSRUpscale", "inputs": {
             "video": ["1", 0], "vae": ["2", 0], "model": ["3", 0],
             "start_frame": normalized["start_frame"], "frame_count": normalized["frame_count"],
-            "target_width": normalized["width"], "target_height": normalized["height"],
-            "seed": normalized["seed"], "chunking_mode": normalized["chunk_mode"],
+            "factor": normalized["factor"], "detail": normalized["detail"],
         }},
         "16": {"class_type": "SaveVideo", "inputs": {
             "video": ["4", 0], "filename_prefix": normalized["filename_prefix"],
@@ -263,8 +200,6 @@ def prepare_workflow(snapshot: dict[str, Any], upload_token: str, *, probe_fn=No
             "format.codec.encoding": "auto",
         }},
     }
-    if normalized["chunk_mode"] == "manual":
-        workflow["4"]["inputs"]["chunking_mode.frames_per_chunk"] = normalized["temporal_chunk_frames"]
     return workflow, normalized
 
 
@@ -273,11 +208,11 @@ def materialize_video(result: transport.ComfyResult, output_dir: Path, normalize
     refs = [ref for ref in result.outputs
             if ref.file_type in {"output", "absolute"} and Path(ref.filename).suffix.lower() == ".mp4"]
     if not refs:
-        raise ValueError("SeedVR2 没有返回 MP4 视频")
-    expected = normalized
+        raise ValueError("RelayVSR 没有返回 MP4 视频")
+    expected = {**normalized, "source": {**normalized["source"], "has_audio": False}}
     explicit = [ref for ref in refs if ref.node_id == "16"]
     if len(explicit) > 1:
-        raise ValueError("SeedVR2 的 SaveVideo 节点返回多个 MP4 视频")
+        raise ValueError("RelayVSR 的 SaveVideo 节点返回多个 MP4 视频")
     if explicit:
         selected = explicit[0]
         selected_source = Path(selected.filename).resolve(strict=True)
@@ -310,7 +245,22 @@ def materialize_video(result: transport.ComfyResult, output_dir: Path, normalize
     if temporary.exists():
         raise ValueError("超分临时候选已存在，拒绝覆盖")
     try:
-        shutil.copyfile(selected_source, temporary)
+        original = normalized["source"]
+        if original["has_audio"]:
+            full = normalized["start_frame"] == 0 and normalized["frame_count"] == original["frame_count"]
+            audio = ["-c:a", "copy"] if full and original["audio_codec"] == "aac" else [
+                "-af", f"atrim=start={normalized['start_time']}:duration={normalized['duration_seconds']},asetpts=PTS-STARTPTS",
+                "-c:a", "aac", "-b:a", "192k",
+            ]
+            run_command([
+                os.environ.get("LFO_FFMPEG") or "ffmpeg", "-nostdin", "-v", "error", "-n",
+                "-i", str(selected_source), "-i", str(original["path"]), "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "copy", *audio, "-movflags", "+faststart", str(temporary),
+            ], timeout_s=600)
+        else:
+            shutil.copyfile(selected_source, temporary)
+        metadata = probe_fn(temporary)
+        _validate_output_metadata(metadata, normalized)
         decode = subprocess.run(
             [os.environ.get("LFO_FFMPEG") or "ffmpeg", "-v", "error", "-xerror", "-i", str(temporary), "-f", "null", "-"],
             capture_output=True, timeout=600, check=False,
@@ -325,7 +275,9 @@ def materialize_video(result: transport.ComfyResult, output_dir: Path, normalize
         raise
     metadata.update(sha256=digest, selected_start_frame=expected["start_frame"],
                     selected_frame_count=expected["frame_count"],
-                    model="SeedVR2 3B INT8", quality_status="INCONCLUSIVE")
+                    model=normalized["model"], factor=normalized["factor"], detail=normalized["detail"],
+                    quality_status="INCONCLUSIVE")
+    metadata["path"] = str(target.resolve())
     return {"path": str(target.resolve()), "kind": "video", "name": target.name, "metadata": metadata}
 
 
@@ -366,10 +318,9 @@ def execute_snapshot(snapshot: dict[str, Any], output_dir: Path, config: transpo
             emit({"stage": "upload"})
             upload_token = transport.upload_input(Path(refs[0]["path"]).resolve(), session)
             workflow, normalized = prepare_workflow(snapshot, upload_token)
-            if MODEL_NAME not in {Path(name).name for name in transport.model_files(session, "diffusion_models")}:
-                raise ValueError(f"SeedVR2 模型未安装：{MODEL_NAME}")
-            if VAE_NAME not in {Path(name).name for name in transport.model_files(session, "vae")}:
-                raise ValueError(f"SeedVR2 VAE 未安装：{VAE_NAME}")
+            for key, folder in (("model", "diffusion_models"), ("vae", "vae")):
+                if normalized[key] not in transport.model_files(session, folder):
+                    raise ValueError(f"RelayVSR 缺少模型文件 {normalized[key]}")
             workflow_path.write_text(json.dumps(workflow, ensure_ascii=False, indent=2), encoding="utf-8")
             conditions = {key: value for key, value in normalized.items() if key != "source"}
             conditions["source"] = {key: value for key, value in normalized["source"].items() if key != "path"}
@@ -382,7 +333,7 @@ def execute_snapshot(snapshot: dict[str, Any], output_dir: Path, config: transpo
         stage = "collection"
         emit({"stage": stage, "remote_finished": True, "provider_task_id": result.provider_task_id})
         output = materialize_video(result, output_dir, normalized)
-        receipt = {"kind": "seedvr2-upscale-delivery.v1", "created_at": datetime.now(UTC).isoformat(),
+        receipt = {"kind": "relayvsr-upscale-delivery.v1", "created_at": datetime.now(UTC).isoformat(),
                    "provider_task_id": result.provider_task_id, "config": {key: value for key, value in normalized.items() if key != "source"},
                    "source": {key: value for key, value in normalized["source"].items() if key != "path"}, "outputs": [output]}
         (output_dir / "delivery.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -397,7 +348,7 @@ def execute_snapshot(snapshot: dict[str, Any], output_dir: Path, config: transpo
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Internal Canvas SeedVR2 upscaling worker")
+    parser = argparse.ArgumentParser(description="Internal Canvas RelayVSR upscaling worker")
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args(argv)

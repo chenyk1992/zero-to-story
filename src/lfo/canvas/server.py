@@ -272,45 +272,30 @@ class CanvasHandler(BaseHTTPRequestHandler):
             and method == "POST"
         ):
             body = self._body()
-            self._json(
-                service.confirm_batch(segments[2], body["version"], body["items"]),
-                201,
-            )
+            batch = service.confirm_batch(segments[2], body["version"], body["items"])
+            if query.get("summary") == ["1"]:
+                batch["runs"] = [service._summary(run) for run in batch["runs"]]
+            self._json(batch, 201)
         elif len(segments) == 4 and segments[:2] == ["api", "canvases"] and segments[3] == "runs":
             if method == "GET":
-                runs = (
-                    service.store.list_runs(segments[2])
-                    if query.get("summary") == ["1"]
-                    else service.runs(segments[2])
-                )
-                self._json(
-                    {
-                        "runs": [service.run_summary(run["id"]) for run in runs]
-                        if query.get("summary") == ["1"]
-                        else runs
-                    }
-                )
+                if query.get("summary") == ["1"]:
+                    runs = [service._summary(run) for run in service.store.list_runs(segments[2])]
+                else:
+                    runs = service.runs(segments[2])
+                self._json({"runs": runs})
             elif method == "POST":
                 body = self._body()
-                self._json(
-                    service.confirm(
-                        segments[2], body["node_id"], body["version"], body["request_id"]
-                    ),
-                    201,
-                )
+                run = service.confirm(segments[2], body["node_id"], body["version"], body["request_id"])
+                self._json(service._summary(run) if query.get("summary") == ["1"] else run, 201)
             else:
                 self._not_found()
         elif method == "GET" and path == "/api/runs":
             runs = service.store.list_runs() if query.get("summary") == ["1"] else service.runs()
             if query.get("status"):
                 runs = [run for run in runs if run["status"] == query["status"][0]]
-            self._json(
-                {
-                    "runs": [service.run_summary(run["id"]) for run in runs]
-                    if query.get("summary") == ["1"]
-                    else runs
-                }
-            )
+            if query.get("summary") == ["1"]:
+                runs = [service._summary(run) for run in runs]
+            self._json({"runs": runs})
         elif method == "GET" and len(segments) == 3 and segments[:2] == ["api", "runs"]:
             self._json(
                 service.run_summary(segments[2])
@@ -329,8 +314,6 @@ class CanvasHandler(BaseHTTPRequestHandler):
                 self._json(service.release_verified_local_resource(segments[2], **body))
             elif segments[3] == "handoff-recovery":
                 self._json(service.handoff_recovery(segments[2], **body))
-            elif segments[3] == "handoff-agent-claim":
-                self._json(service.handoff_agent_claim(segments[2], **body))
             elif segments[3] == "claim-recovery":
                 token = service.store.claim_recovery(segments[2], **body)
                 service._notify()

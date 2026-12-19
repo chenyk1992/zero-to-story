@@ -5,12 +5,18 @@ from pathlib import Path
 
 import pytest
 
-from lfo.comfy.models import face_refine, minimax_music, qwen_tts, singing, upscale, yue2_music
+from lfo.comfy.models import face_refine, minimax_music, qwen_tts, singing, yue2_music
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / ".agents/skills"
 SCRIPT = ROOT / "scripts/tools/list_h3_models.py"
 GUIDE = (ROOT / "guides/install-guide.md").read_text(encoding="utf-8")
+UPSCALE_FILES = {
+    "models/diffusion_models/relayvsr_x2_lightx2v_int8_convrot.safetensors",
+    "models/diffusion_models/relayvsr_x4_int8_convrot.safetensors",
+    "models/vae/relayvsr_flash_vae_x2_fp32.safetensors",
+    "models/vae/relayvsr_flash_vae_x4_fp32.safetensors",
+}
 
 
 def inventory(tmp_path, *args):
@@ -91,9 +97,13 @@ def test_refine_and_upscale_inventory(tmp_path):
     assert paths(tmp_path, "--provider", "comfy-h3-face-refine") == workflow_paths(workflow)
     detector = next(n["inputs"]["detector"] for n in workflow.values() if "detector" in n["inputs"])
     assert detector in GUIDE
-    assert paths(tmp_path, "--provider", "comfy-upscale") == {
-        f"models/diffusion_models/{upscale.MODEL_NAME}", f"models/vae/{upscale.VAE_NAME}",
-    }
+    assert paths(tmp_path, "--provider", "comfy-upscale") == UPSCALE_FILES
+
+
+def test_install_guide_upscale_rows_use_relayvsr():
+    assert all(Path(line).name in GUIDE for line in UPSCALE_FILES)
+    assert "CanvasRelayVSRUpscale" in GUIDE and "custom_nodes/canvas-relayvsr" in GUIDE
+    assert "SeedVR2" not in GUIDE
 
 
 def test_separator_default_in_guide_matches_workflow():

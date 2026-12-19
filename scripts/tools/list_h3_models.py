@@ -101,9 +101,11 @@ def provider_paths(provider: str, profile: str | None, mode: str | None) -> set[
 
         return {f"models/checkpoints/{CHECKPOINT}", f"models/audio_encoders/{AUDIO_ENCODER}"}
     if provider == "comfy-upscale":
-        from lfo.comfy.models.upscale import MODEL_NAME, VAE_NAME
+        from lfo.comfy.models.upscale import WEIGHTS
 
-        return {f"models/diffusion_models/{MODEL_NAME}", f"models/vae/{VAE_NAME}"}
+        return {f"models/diffusion_models/{model}" for model, _ in WEIGHTS.values()} | {
+            f"models/vae/{vae}" for _, vae in WEIGHTS.values()
+        }
     if provider == "comfy-h3-face-refine":
         from lfo.comfy.models.face_refine import AUDIO_VAE, ENCODER, LORA, MODEL, VIDEO_VAE
 

@@ -828,3 +828,158 @@ def test_real_cli_reports_severity_and_exit_code(tmp_path: Path, case: str, stat
         else:
             label = {"passed": "PASS", "needs_review": "NEEDS_REVIEW", "failed": "FAIL"}[status]
             assert f"CREATIVE PREFLIGHT: {label}" in result.stdout
+
+
+@pytest.mark.parametrize("invalid", [[], {}])
+def test_malformed_links_report_all_fields_without_crashing(invalid: object) -> None:
+    doc = _valid_blueprint()
+    doc["coverage"][0].update(priority=invalid, scene_id=invalid, panel_id=invalid)
+    doc["panels"][0]["scene_id"] = invalid
+    doc["generation"]["shots"][0].update(id=invalid, panel_id=invalid)
+    del doc["generation"]["shots"][1]["id"]
+    paths = {item.path for item in MODULE.validate_blueprint(doc) if item.severity == "error"}
+    assert {
+        "coverage[0].priority", "coverage[0].scene_id", "coverage[0].panel_id", "panels[0].scene_id",
+        "generation.shots[0].id", "generation.shots[0].panel_id", "generation.shots[1].id",
+    } <= paths
+
+
+def test_matching_shot_and_coverage_cannot_move_to_another_panels_scene() -> None:
+    doc = _valid_blueprint()
+    for shot, event, scene in zip(doc["generation"]["shots"], doc["coverage"], reversed(doc["scenes"]), strict=True):
+        shot["scene_id"] = event["scene_id"] = scene["id"]
+    assert any(i.path == "generation.shots[C001].scene_id" for i in MODULE.validate_blueprint(doc))
+
+
+def test_silent_shot_order_uses_explicit_order_not_file_position() -> None:
+    doc = _valid_blueprint()
+    doc["dialogue"] = []
+    shots = doc["generation"]["shots"]
+    for shot in shots:
+        shot["dialogue_ids"] = []
+    shots.reverse()
+    assert not MODULE.validate_blueprint(doc)
+    shots[0]["order"], shots[1]["order"] = 1, 2
+    assert any(i.path == "generation.shots[C001].order" for i in MODULE.validate_blueprint(doc))
+
+
+def test_cli_recovers_from_unreadable_path_and_accepts_utf8_bom(tmp_path: Path, capsys: Any) -> None:
+    source = tmp_path / "场景.json"
+    source.mkdir()
+    args = [str(source), "--json"]
+    assert MODULE.main(args) == 1
+    assert json.loads(capsys.readouterr().out)["status"] == "failed"
+    source.rmdir()
+    source.write_text(json.dumps(_valid_blueprint()), encoding="utf-8-sig")
+    before = source.read_bytes()
+    for _ in range(2):
+        assert MODULE.main(args) == 0
+        assert json.loads(capsys.readouterr().out)["status"] == "passed"
+    assert source.read_bytes() == before
+
+
+def test_zero_camera_budget_preserves_fixed_shots_and_checks_real_moves() -> None:
+    doc = _valid_blueprint()
+    generation = doc["generation"]
+    generation["limits"].update(max_camera_moves=0, max_actions=2)
+    first, second = generation["shots"]
+    first["actions"].append("student reaches for the brush")
+    assert [i.path for i in MODULE.validate_blueprint(doc)] == ["generation.shots[0].camera_moves"]
+    first["camera_moves"] = []
+    assert second["camera_moves"] == ["fixed"]
+    assert not MODULE.validate_blueprint(doc)
+    first["actions"] = ["[一个可见主动作]"]
+    assert any(i.path.endswith(".actions[0]") for i in MODULE.validate_blueprint(doc))
+
+
+def test_oversized_board_dimensions_report_a_field_error() -> None:
+    doc = _valid_blueprint()
+    _configure_storyboard_board(doc, "9" * 5000 + "x1")
+    assert any(i.path.endswith(".storyboard_layout") for i in MODULE.validate_blueprint(doc))
+
+
+def _boundary(draft, index, state):
+    entry = index == 1
+    for collection in ('scenes', 'panels'):
+        draft[collection][index]['entry_state' if entry else 'exit_state'] = dict(state)
+    draft['generation']['shots'][index]['state_before' if entry else 'state_after'] = dict(state)
+    draft['coverage'][index]['before_state' if entry else 'after_state'] = dict(state)
+
+
+@pytest.mark.parametrize(('key', 'prior', 'changed'), [
+    ('person.teacher.look', 'coat-v1', 'coat-v2'),
+    ('person.student.voice', 'voice-A', 'voice-B'),
+    ('person.teacher.position', 'door', 'window'),
+    ('person.student.action', 'opened', 'opening'),
+    ('prop.brush.holder', 'teacher', 'student'),
+    ('prop.brush.holder', 'unheld', 'teacher'),
+    ('prop.brush.grip', ['teacher', 'student'], ['student']),
+    ('lamp', 'on', 'off'),
+])
+@pytest.mark.parametrize('inherit', [True, False])
+def test_cross_scene_state_sources(key, prior, changed, inherit):
+    draft = _valid_blueprint()
+    shots = draft['generation']['shots']
+    _boundary(draft, 0, {key: prior, 'screen': 'left'})
+    _boundary(draft, 1, {key: prior, 'screen': 'right'})
+    shots[1]['carry_from'] = {key: 'C001'} if inherit else {}
+    shots.reverse()
+    assert not MODULE.validate_blueprint(draft)
+    shots.reverse()
+    _boundary(draft, 1, {key: changed, 'screen': 'right'})
+    failures = MODULE.validate_blueprint(draft)
+    if inherit:
+        assert any('CONT-VALUE' in issue.message and key in issue.path for issue in failures)
+    else:
+        assert not failures
+
+
+@pytest.mark.parametrize(('source', 'code'), [
+    (None, 'must map'), ([], 'must map'), ({'brush': 'missing'}, 'CONT-SOURCE'),
+    ({'brush': 'C002'}, 'CONT-SOURCE'), ({'brush': []}, 'CONT-SOURCE'),
+    ({'other': 'C001'}, 'CONT-KEY'),
+])
+def test_invalid_state_links(source, code):
+    draft = _valid_blueprint()
+    draft['generation']['shots'][1]['carry_from'] = source
+    assert any(code in i.message for i in MODULE.validate_blueprint(draft))
+
+
+@pytest.mark.parametrize(('key', 'value', 'code'), [
+    ('person.stranger.look', 'coat', 'CONT-ID'),
+    ('prop.key.holder', 'stranger', 'CONT-HOLDER'),
+    ('prop.key.holder', ['teacher', 'student'], 'CONT-HOLDER'),
+])
+def test_unknown_person_or_conflicting_owner(key, value, code):
+    draft = _valid_blueprint()
+    _boundary(draft, 1, {key: value})
+    assert any(code in i.message for i in MODULE.validate_blueprint(draft))
+
+
+@pytest.mark.parametrize('field', ['before_state', 'after_state'])
+def test_event_cannot_contradict_shot_boundary(field):
+    draft = _valid_blueprint()
+    draft['coverage'][0][field]['brush'] = 'in_student_hand'
+    assert any('CONT-EVENT' in i.message for i in MODULE.validate_blueprint(draft))
+
+
+def test_different_state_sources_across_cutaway():
+    draft = _valid_blueprint()
+    shots = draft['generation']['shots']
+    look, holder = 'person.teacher.look', 'prop.brush.holder'
+    _boundary(draft, 0, {holder: 'teacher', look: 'coat'})
+    _boundary(draft, 1, {holder: 'student', look: 'coat'})
+    shots[1].update(order=3, carry_from={look: 'C001', holder: 'C002b'})
+    shots.insert(1, {**shots[0], 'id': 'C002b', 'order': 2, 'coverage_ids': ['EV003'],
+                     'dialogue_ids': [], 'state_before': shots[0]['state_after'],
+                     'state_after': {holder: 'student'}, 'actions': ['hand over the brush']})
+    draft['panels'][0]['shot_ids'].append('C002b')
+    draft['panels'][0]['coverage_ids'].append('EV003')
+    draft['coverage'][1]['order'] = 3
+    draft['coverage'].insert(1, {**draft['coverage'][0], 'id': 'EV003', 'order': 2,
+                                 'shot_id': 'C002b', 'before_state': shots[1]['state_before'],
+                                 'after_state': shots[1]['state_after']})
+    draft['panels'][0]['exit_state'] = draft['scenes'][0]['exit_state'] = shots[1]['state_after']
+    assert not MODULE.validate_blueprint(draft)
+    shots[0]['carry_from'] = {holder: 'C002'}
+    assert any('CONT-SOURCE' in i.message for i in MODULE.validate_blueprint(draft))

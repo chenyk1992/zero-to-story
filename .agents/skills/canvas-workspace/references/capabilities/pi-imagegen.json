@@ -1,0 +1,17 @@
+{
+  "id": "pi-imagegen",
+  "label": "北极星默认生图",
+  "skill": "pi-desktop/imagegen",
+  "node_types": ["image"],
+  "execution": "agent",
+  "requires_tools": ["GenerateImages"],
+  "resource": {"key": "image:pi-imagegen", "capacity": 1},
+  "models": [{"id": "default", "label": "北极星设置中的图像模型"}],
+  "modes": [{"id": "create", "label": "生成图片"}, {"id": "edit", "label": "参考图片编辑"}],
+  "fields": [{"key": "aspect_ratio", "label": "画幅偏好", "type": "text", "group": "specs", "required": false}],
+  "input_rules": {
+    "create": {"allowed": []},
+    "edit": {"allowed": ["reference_images"], "any_of": ["reference_images"], "max_counts": {"reference_images": 4}}
+  },
+  "handoff": "由北极星会话加载 pi-desktop/imagegen，使用 GenerateImages。每个请求对应一个 item、一张图。保留冻结提示词，将画幅偏好写入提示词。create 不传 images。edit 将冻结的 1 至 4 张参考图按顺序无损复制到会话临时目录，核对内容哈希后作为 images 传入。将成功返回的本地图片路径回填原请求。失败或超时不自动重提，不更换模型。"
+}

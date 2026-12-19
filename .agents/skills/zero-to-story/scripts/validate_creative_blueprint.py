@@ -59,7 +59,10 @@ def _strings(value: object) -> Iterator[str]:
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets/creative_blueprint.v2.template.json"
 TEMPLATE_PLACEHOLDERS = frozenset(
     text for text in _strings(json.loads(TEMPLATE.read_bytes())) if text.startswith("[") and text.endswith("]")
-) | {"[镜头开始状态]", "[镜头结束状态]"}
+) | {
+    "[镜头开始状态]", "[镜头结束状态]", "[一个可见主动作]", "[一个摄影机动作或 fixed]",
+    "[观众必须看到什么才算发生]", "[本镜头新增的信息]", "[事件前状态]", "[事件后状态]",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -375,7 +378,7 @@ def _validate_coverage(
         ):
             if mandatory and not _is_nonempty_text(value):
                 issues.append(Issue(f"{path}.{field}", "required for mandatory coverage"))
-            if value is not None and value != "" and value not in known_ids:
+            elif value not in (None, "") and (not isinstance(value, str) or value not in known_ids):
                 issues.append(Issue(f"{path}.{field}", f"unknown id {value!r}"))
         if mandatory and not _is_nonempty_text(shot_id):
             issues.append(Issue(f"{path}.shot_id", "required for mandatory coverage"))
@@ -481,11 +484,12 @@ def _validate_generation(
                 )
             )
         camera_limit = limits.get("max_camera_moves")
-        if isinstance(camera_limit, int) and len(camera_moves) > camera_limit:
+        move_count = 0 if camera_moves == ["fixed"] else len(camera_moves)
+        if isinstance(camera_limit, int) and move_count > camera_limit:
             issues.append(
                 Issue(
                     f"{path}.camera_moves",
-                    f"has {len(camera_moves)} camera moves but the budget is {camera_limit}",
+                    f"has {move_count} camera moves but the budget is {camera_limit}",
                 )
             )
         dialogue_limit = limits.get("max_dialogue_lines")
@@ -529,6 +533,7 @@ def _validate_panel_plans(
         panel_id = panel.get("id")
         if _is_nonempty_text(panel_id):
             expected_panel_ids.append(panel_id)
+    known_panel_ids = set(expected_panel_ids)
     actual_panel_ids: list[str] = []
     seen_panel_ids: set[str] = set()
     shots_by_panel: defaultdict[str, list[Mapping[str, Any]]] = defaultdict(list)
@@ -542,7 +547,7 @@ def _validate_panel_plans(
         panel_id = _require_text(plan, "panel_id", path, issues)
         if panel_id is not None:
             actual_panel_ids.append(panel_id)
-            if panel_id not in expected_panel_ids:
+            if panel_id not in known_panel_ids:
                 issues.append(Issue(f"{path}.panel_id", f"unknown panel {panel_id!r}"))
             if panel_id in seen_panel_ids:
                 issues.append(Issue(f"{path}.panel_id", f"duplicates {panel_id!r}"))
@@ -683,8 +688,8 @@ def _validate_panel_plans(
                         )
                     )
                 else:
-                    cell_count = int(layout_match.group("rows")) * int(layout_match.group("columns"))
-                    if not 2 <= cell_count <= 6:
+                    rows, columns = layout_match.groups()
+                    if len(rows) > 1 or len(columns) > 1 or not 2 <= int(rows) * int(columns) <= 6:
                         issues.append(
                             Issue(
                                 f"{path}.storyboard_layout",
@@ -1032,6 +1037,7 @@ def _validate_character_continuity(
     critical_characters describes this shot's visual responsibilities, not the
     complete in-scene population. Offscreen voices and narrators may speak.
     """
+    casts = {key: _scene_cast(scene) for key, scene in scene_by_id.items()}
     shot_scenes: dict[str, str] = {}
     for shot in shots:
         shot_id = shot.get("id")
@@ -1040,7 +1046,7 @@ def _validate_character_continuity(
             continue
         if isinstance(shot_id, str):
             shot_scenes[shot_id] = scene_id
-        cast = _scene_cast(scene_by_id[scene_id])
+        cast = casts[scene_id]
         for character in sorted(_shot_characters(shot) - cast):
             issues.append(
                 Issue(
@@ -1056,7 +1062,7 @@ def _validate_character_continuity(
         if not isinstance(speaker, str) or not isinstance(shot_id, str):
             continue
         scene_id = shot_scenes.get(shot_id)
-        if scene_id and speaker.strip() not in _scene_cast(scene_by_id[scene_id]):
+        if scene_id and speaker.strip() not in casts[scene_id]:
             issues.append(
                 Issue(
                     f"dialogue[{index}].speaker",
@@ -1065,6 +1071,47 @@ def _validate_character_continuity(
                     severity="warning",
                 )
             )
+
+
+def _validate_state_sources(
+    shots: Sequence[Mapping[str, Any]],
+    scenes: Mapping[str, Mapping[str, Any]],
+    issues: list[Issue],
+) -> None:
+    earlier: dict[str, Mapping[str, Any]] = {}
+    for shot in shots:
+        shot_id = shot.get("id")
+        if not isinstance(shot_id, str):
+            continue
+        path = f"generation.shots[{shot_id}]"
+        before = _mapping(shot.get("state_before")) or {}
+        after = _mapping(shot.get("state_after")) or {}
+        scene_id = shot.get("scene_id")
+        cast = _scene_cast(scenes.get(scene_id)) if isinstance(scene_id, str) else set()
+        for field, state in (("state_before", before), ("state_after", after)):
+            for key, value in state.items():
+                if not isinstance(key, str):
+                    continue
+                person = re.fullmatch(r"person\.(.+)\.(look|voice|position|action)", key)
+                if person and person[1] not in cast:
+                    issues.append(Issue(f"{path}.{field}.{key}", "CONT-ID: unknown scene character"))
+                if re.fullmatch(r"prop\..+\.holder", key):
+                    if not isinstance(value, str) or (value not in cast and value != "unheld"):
+                        issues.append(Issue(f"{path}.{field}.{key}", "CONT-HOLDER: expected one cast ID or unheld"))
+        sources = _mapping(shot.get("carry_from", {}))
+        if sources is None:
+            issues.append(Issue(f"{path}.carry_from", "must map state keys to earlier shot IDs"))
+        for key, source in (sources or {}).items():
+            target = f"{path}.carry_from[{key}]"
+            if not isinstance(source, str) or source not in earlier:
+                issues.append(Issue(target, f"CONT-SOURCE: expected earlier shot, got {source!r}"))
+                continue
+            origin = earlier[source]
+            if not _is_nonempty_text(key) or key not in origin or key not in before:
+                issues.append(Issue(target, f"CONT-KEY: required in {source}.state_after and state_before"))
+            elif origin[key] != before[key] or type(origin[key]) is not type(before[key]):
+                issues.append(Issue(target, f"CONT-VALUE: state_before differs from {source}.state_after"))
+        earlier[shot_id] = after
 
 
 # Timing and voice scheduling are intentionally outside the creative preflight.
@@ -1080,13 +1127,19 @@ def _validate_links_and_continuity(
     shot_by_id: Mapping[str, Mapping[str, Any]],
     issues: list[Issue],
 ) -> None:
-    scene_ids = {record_id for record_id in scene_by_id}
-    panel_ids = {record_id for record_id in panel_by_id}
+    panel_order = {panel.get("id"): i for i, panel in enumerate(panels) if isinstance(panel.get("id"), str)}
+    last_panel = -1
 
     shots_by_panel: defaultdict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for shot in shots:
         panel_id = shot.get("panel_id")
-        if panel_id in panel_ids:
+        if isinstance(panel_id, str) and panel_id in panel_order:
+            path = f"generation.shots[{shot.get('id')}]"
+            if shot.get("scene_id") != panel_by_id[panel_id].get("scene_id"):
+                issues.append(Issue(f"{path}.scene_id", f"must match panel {panel_id!r} scene_id"))
+            if panel_order[panel_id] < last_panel:
+                issues.append(Issue(f"{path}.order", "shot order must follow Panel order"))
+            last_panel = panel_order[panel_id]
             shots_by_panel[panel_id].append(shot)
 
     coverage_by_panel: defaultdict[str, list[str]] = defaultdict(list)
@@ -1101,8 +1154,8 @@ def _validate_links_and_continuity(
         if not isinstance(panel_id, str):
             continue
         panel_path = f"panels[{panel_id}]"
-        panel_shots = sorted(shots_by_panel[panel_id], key=lambda item: item.get("order", 0))
-        expected_shots = [shot["id"] for shot in panel_shots]
+        panel_shots = shots_by_panel[panel_id]
+        expected_shots = [shot["id"] for shot in panel_shots if _is_nonempty_text(shot.get("id"))]
         _compare_ids(panel.get("shot_ids", []), expected_shots, path=f"{panel_path}.shot_ids", issues=issues)
         expected_coverage = coverage_by_panel[panel_id]
         _compare_ids(
@@ -1156,6 +1209,16 @@ def _validate_links_and_continuity(
         sorted_orders = [item["order"] for item in valid_coverage]
         if listed_orders != sorted_orders:
             issues.append(Issue(f"{path}.coverage_ids", "must follow story coverage order"))
+        if valid_coverage:
+            boundaries = ((valid_coverage[0], "before_state", "state_before"),
+                          (valid_coverage[-1], "after_state", "state_after"))
+            for event, event_field, shot_field in boundaries:
+                event_state = _mapping(event.get(event_field)) or {}
+                shot_state = _mapping(shot.get(shot_field)) or {}
+                for key in event_state.keys() & shot_state.keys():
+                    if event_state[key] != shot_state[key]:
+                        issues.append(Issue(f"{path}.{shot_field}.{key}",
+                                            f"CONT-EVENT: differs from {event.get('id')}.{event_field}"))
         for previous, current in pairwise(valid_coverage):
             previous_state = previous.get("after_state")
             current_state = current.get("before_state")
@@ -1194,7 +1257,9 @@ def _validate_links_and_continuity(
     mandatory_ids = {
         item.get("id")
         for item in coverage
-        if item.get("priority") in MANDATORY_PRIORITIES and isinstance(item.get("id"), str)
+        if isinstance(item.get("priority"), str)
+        and item["priority"] in MANDATORY_PRIORITIES
+        and isinstance(item.get("id"), str)
     }
     listed_coverage: Counter[str] = Counter()
     for shot in shots:
@@ -1214,13 +1279,13 @@ def _validate_links_and_continuity(
     panels_by_scene: defaultdict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for panel in panels:
         scene_id = panel.get("scene_id")
-        if scene_id in scene_ids:
+        if isinstance(scene_id, str) and scene_id in scene_by_id:
             panels_by_scene[scene_id].append(panel)
     for scene in scenes:
         scene_id = scene.get("id")
         if not isinstance(scene_id, str):
             continue
-        scene_panels = sorted(panels_by_scene[scene_id], key=lambda item: item.get("order", 0))
+        scene_panels = panels_by_scene[scene_id]
         if not scene_panels:
             issues.append(Issue(f"scenes[{scene_id}]", "must contain at least one panel"))
             continue
@@ -1229,8 +1294,7 @@ def _validate_links_and_continuity(
         if scene_panels[-1].get("exit_state") != scene.get("exit_state"):
             issues.append(Issue(f"scenes[{scene_id}].exit_state", "must match the last panel exit_state"))
 
-    ordered_panels = sorted(panels, key=lambda item: item.get("order", 0))
-    for previous_panel, next_panel in pairwise(ordered_panels):
+    for previous_panel, next_panel in pairwise(panels):
         if previous_panel.get("scene_id") == next_panel.get("scene_id"):
             if previous_panel.get("exit_state") != next_panel.get("entry_state"):
                 issues.append(
@@ -1240,8 +1304,7 @@ def _validate_links_and_continuity(
                     )
                 )
 
-    ordered_shots = sorted(shots, key=lambda item: item.get("order", 0))
-    for previous_shot, next_shot in pairwise(ordered_shots):
+    for previous_shot, next_shot in pairwise(shots):
         if previous_shot.get("scene_id") == next_shot.get("scene_id"):
             if previous_shot.get("state_after") != next_shot.get("state_before"):
                 issues.append(
@@ -1326,22 +1389,24 @@ def validate_blueprint(document: object) -> list[Issue]:
                 continue
             dialogue_records.append(item)
     _validate_dialogue(
-        [item for item in dialogue_records if _is_mapping(item)],
+        dialogue_records,
         coverage_by_id=coverage_by_id,
         shot_by_id=shot_by_id,
         issues=issues,
     )
     _validate_dialogue_capacity(
-        [item for item in dialogue_records if _is_mapping(item)],
+        dialogue_records,
         ordered_panels,
         issues=issues,
     )
     _validate_character_continuity(
         scene_by_id=scene_by_id,
         shots=ordered_shots,
-        dialogue=[item for item in dialogue_records if _is_mapping(item)],
+        dialogue=dialogue_records,
         issues=issues,
     )
+
+    _validate_state_sources(ordered_shots, scene_by_id, issues)
 
     _validate_links_and_continuity(
         scenes=ordered_scenes,
@@ -1366,17 +1431,18 @@ def validate_blueprint(document: object) -> list[Issue]:
             )
         )
 
-    # Limits are validated in _validate_generation; retaining the local name makes
-    # the contract explicit for callers inspecting the function during debugging.
-    del limits
     return issues
 
 
 def _load_json(path: Path) -> object:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError as exc:
         raise ValueError(f"file not found: {path}") from exc
+    except OSError as exc:
+        raise ValueError(f"cannot read blueprint: {exc.strerror}") from exc
+    except RecursionError as exc:
+        raise ValueError("JSON nesting exceeds the parser limit") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}") from exc
 

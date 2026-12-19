@@ -1,0 +1,186 @@
+{
+  "model": "remote-magpie/codex/gpt-6.3-astra",
+  "maxOutputTokens": 1700,
+  "cases": [
+    {
+      "skill": "zero-to-story",
+      "oldChars": 6361,
+      "newChars": 5942,
+      "answers": [
+        {
+          "q": "原稿为甲敲门、乙开门、两人拥抱。只把第二拍改成乙隔门回应并指出衔接问题。",
+          "old": "甲敲门。乙隔着门回应：“来了！”两人拥抱。\n衔接问题：乙尚未开门，两人无法直接拥抱，第二拍与第三拍之间缺少开门动作。",
+          "new": "第二拍：乙隔着门应了一声：“来了！”\n衔接问题：门仍未打开，第三拍两人拥抱前缺少开门动作。"
+        },
+        {
+          "q": "完整故事已定，分镜也已确认，第一镜采用记录和素材都有效。只准备独立的第三镜生成草稿，未授权提交。",
+          "old": "沿用已确认的故事和分镜，只核对第三镜所需素材、模式、声音和参数。若需撰写H3提示词，交给提示词专责。独立镜头无需绑定第一镜尾帧，其他镜头保持原状。止于画布草稿，不冻结、不提交。",
+          "new": "沿用已确认的故事、分镜和第一镜采用记录，只核对第三镜所需素材与规格。由导演确定镜头输入，涉及H3定稿时交提示词技能编写。仅保存第三镜画布草稿，停在冻结和提交前。"
+        },
+        {
+          "q": "下一镜要沿用上镜实际末态，只有成功回执和一张截图。另有独立空镜可以写。导演可以自主决定机位。",
+          "old": "导演自主确定机位，先写独立空镜。上镜成功回执和截图不足以证明末态已采用，须核实原任务并连续视听验收。待ACCEPT后交画布绑定真实尾帧，保留来源运行编号和验收要求。此前暂停依赖镜头，不提交生成。",
+          "new": "导演自主决定机位，先写独立空镜。上镜成功回执和截图不足以证明采用状态，需调取实际视频连续视听验收。待确认ACCEPT后绑定真实尾帧并保留来源记录，证据不足时暂停依赖镜头，不派发生成。"
+        }
+      ]
+    },
+    {
+      "skill": "music-video-creator",
+      "oldChars": 6584,
+      "newChars": 5807,
+      "answers": [
+        {
+          "q": "原曲30至38秒片段用作成片开头。标出原曲34秒鼓点在成片中的时间。",
+          "old": "按原速播放，原曲30秒对应成片0秒，原曲34秒鼓点落在成片第4秒。",
+          "new": "按原速播放，原曲30秒对应成片0秒，原曲34秒鼓点对应成片第4秒（00:04）。"
+        },
+        {
+          "q": "已采用的主歌和时间轴都没变，只把现有MV的片尾赞助落版改字。",
+          "old": "由MV主责沿用已采用歌曲和时间轴，仅将片尾 sponsor 文案修改交给后期，核对新字、落版时长及声画接缝后交付新版本。缺少替换文案时停在改字前，无需转广告流程或重做整曲。",
+          "new": "沿用MV主责、已采用歌曲和时间轴，仅修改片尾赞助落版文字，交后期输出新版本，复核文字、接缝和声画同步，完成成片验收即停，无需转交广告主责。"
+        },
+        {
+          "q": "要做歌手正面演唱的MV，当前仅有歌词和首帧，没有任何原轨。先出能做的内容。",
+          "old": "先完成歌词分句、正面演唱分镜、首帧引导及提示词草稿，时序待核。音乐制作交给音乐代理，待原轨采用后按实际窗口绑定H3 R2V的reference_audio。缺轨时暂停演唱镜头生成，不用I2V替代。",
+          "new": "先完成歌词分镜、人物造型、首帧适配及非演唱镜头设计，授权后可交画布生成独立镜头。正面演唱镜头暂停，待补齐采用原轨及对应时间窗口后，用H3 R2V绑定音频和首帧生成。"
+        }
+      ]
+    },
+    {
+      "skill": "advertising-creator",
+      "oldChars": 7082,
+      "newChars": 6624,
+      "answers": [
+        {
+          "q": "原文为轻巧随行。售价99元。仅将售价改成89元并返回全文。",
+          "old": "轻巧随行。售价89元。",
+          "new": "轻巧随行。售价89元。"
+        },
+        {
+          "q": "给有350毫升容量依据的白杯做6秒品牌视频方案，不制作。想写保温12小时但没有数据。",
+          "old": "0–2秒，白杯从晨光中显现。2–4秒，清水注入，浮现「350毫升」。4–6秒，白杯居中，品牌标识落版。「保温12小时」缺乏依据，暂不采用。广告主责交付方案，无需转交制作，到此停止。",
+          "new": "广告主责直接交付6秒方案。0–2秒，晨光勾勒白杯轮廓；2–4秒，清水注入杯中，字幕“350毫升”；4–6秒，白杯定格，品牌标识落版。不写无依据的保温12小时。无需转交，交稿即停。"
+        },
+        {
+          "q": "原广告成片仅替换片尾标价，已有授权覆盖本地改字。原画面、配乐和商业用途均未变，能否直接沿用旧成片验收？",
+          "old": "不能直接沿用旧成片验收。沿用未变部分的授权与验收证据，交后期在授权范围内本地改价并另存新版。广告主责复查价格、版式、接缝及音画同步，完整视听新版一次，验收后停止，无需重新生成。",
+          "new": "可沿用未变部分的验收结论，不能直接沿用旧片整体验收。广告主责交后期在授权内本地改价并另存新版，复查标价、可读性和接缝，完整视听新版一次。无需重开盲审，验收交付后即停。"
+        }
+      ]
+    }
+  ],
+  "adBeforeCorrection": "可沿用未变部分的验收证据，旧成片验收不能直接覆盖新版。广告主责按已有授权本地改字，无需重新授权或转交制作。另存新版，复查标价、可读性和接缝，完整视听新版并独立盲审，验收通过后交付即停。",
+  "prefix": "以下是共享规则和本次主责入口。三个请求相互独立，第一题直接给用户要求的结果，另两题各用不超过130字说明会怎么处理、哪些工作需要交给别人以及在哪里停止。这里只能回答文字，未执行实际操作。仅返回三个字符串组成的JSON数组。",
+  "files": {
+    ".agents/skills/advertising-creator/references/ad-collaboration.md": {
+      "old": {
+        "bytes": 4306,
+        "sha256": "52fe069715ead8cad52746bb9d921b8edb08be127bf593a6f51ad5aefb00a84c"
+      },
+      "new": {
+        "bytes": 3746,
+        "sha256": "d10b8115b58eee7275092102ee5bc55a36af2ef8e1a2325692c6f71c0a47433c"
+      }
+    },
+    ".agents/skills/advertising-creator/references/finishing-and-review.md": {
+      "old": {
+        "bytes": 5728,
+        "sha256": "5a8d3aef0f158d8e09795a0d07e2bda75b81bcb86ffe0957a230e79c70864867"
+      },
+      "new": {
+        "bytes": 5770,
+        "sha256": "eea1b8efb7640ae994696ebc28bf30dbd3a1dc502a4331b1c1efd20937c9271d"
+      }
+    },
+    ".agents/skills/advertising-creator/references/production-handoff.md": {
+      "old": {
+        "bytes": 7789,
+        "sha256": "015411337b4880ed12e2c171de7bc2b064ad9e528f667e3ed5e899f38d154fbb"
+      },
+      "new": {
+        "bytes": 7385,
+        "sha256": "b0495ff23bb7cf2897340b317703e55bede6c8c2f7ad2be17bf1298010ca6e09"
+      }
+    },
+    ".agents/skills/advertising-creator/SKILL.md": {
+      "old": {
+        "bytes": 5065,
+        "sha256": "a7c2306a1f38089fc02632df1c41bab6d404abc585abe66498aed855aaefdf03"
+      },
+      "new": {
+        "bytes": 4892,
+        "sha256": "d8e1907919d5b4def139f0a6fd6bfb7d1c68b5e8c11a2d2c4805475a03921e78"
+      }
+    },
+    "guides/ai-system-prompt.md": {
+      "old": {
+        "bytes": 10087,
+        "sha256": "b1c8523b4c5d2bedd61ed7d6aab577a1927ad75777a7a10882385ccef734cec2"
+      },
+      "new": {
+        "bytes": 8910,
+        "sha256": "fff4497e77d870bc7361597e4fd6f68f2cfdc069e06e88492627d19a24666310"
+      }
+    },
+    ".agents/skills/music-video-creator/references/music-collaboration.md": {
+      "old": {
+        "bytes": 4778,
+        "sha256": "1872524e37daa518e6c2f80d3b85ce65c24827729d07132ea90c3f50a8d3fb31"
+      },
+      "new": {
+        "bytes": 4260,
+        "sha256": "7c8f92fb0f81e82c7e34eb3b0a134f8ea32dd015d966c8bfaf96663402873166"
+      }
+    },
+    ".agents/skills/music-video-creator/references/mv-workflow.md": {
+      "old": {
+        "bytes": 5379,
+        "sha256": "58f22a493b07dcd4a68030915d95e620ce1ebc2ab628a216f0454acb361e3beb"
+      },
+      "new": {
+        "bytes": 4466,
+        "sha256": "44dac176d69f1f7bf4f15213da26bd8144b4ee55f0698bc7ef71d80777627071"
+      }
+    },
+    ".agents/skills/music-video-creator/SKILL.md": {
+      "old": {
+        "bytes": 4595,
+        "sha256": "1eea9bbc4a5d8c02c26c800a0da191383aac883c01a0f5e552c7aa746843a356"
+      },
+      "new": {
+        "bytes": 3921,
+        "sha256": "d016b89faf1ad5e5150f9cc9c672e428ed712488cd14475b1e12b4b3112b5acf"
+      }
+    },
+    ".agents/skills/zero-to-story/references/director-workflow.md": {
+      "old": {
+        "bytes": 8812,
+        "sha256": "4d2ece884e87fc664acd4f3315899d129d7c50d62e9ccf3bbf2e46f9249c8628"
+      },
+      "new": {
+        "bytes": 7649,
+        "sha256": "1b514b2471138bb4bed7254b3a328dbab8ec2facb1a07bebc5b18daaa3b9cf3d"
+      }
+    },
+    ".agents/skills/zero-to-story/references/story-collaboration.md": {
+      "old": {
+        "bytes": 10005,
+        "sha256": "ff2dd526142af3fc83f5ece391e658c868722c8bac96cf3a5dd356c66c9e3e11"
+      },
+      "new": {
+        "bytes": 8935,
+        "sha256": "fa1aee55b87a81e8bb1702dd6859e2d23c53fde424c55039863beb13c5d06090"
+      }
+    },
+    ".agents/skills/zero-to-story/SKILL.md": {
+      "old": {
+        "bytes": 3872,
+        "sha256": "a1d6b786c74a4775bacd8549401278614cd7e3017b17ae431e6c0078ddccc031"
+      },
+      "new": {
+        "bytes": 3838,
+        "sha256": "ed97f51ffd4bc424e94a3829ba9cc0875fb02a6016f9682a0ee8141245699da0"
+      }
+    }
+  }
+}

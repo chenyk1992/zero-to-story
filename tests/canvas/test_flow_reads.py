@@ -16,7 +16,7 @@ PROJECT = Path(__file__).resolve().parents[2]
 def test_batched_read_and_continuation_reuse_one_canvas_and_run_list(tmp_path, monkeypatch):
     service = CanvasService(CanvasSettings(PROJECT, tmp_path / "state", tmp_path / "media"), start_worker=False)
     nodes = [{"id": str(i), "type": "image", "position": {"x": i, "y": 0}, "data": {
-        "provider": "codex-imagegen", "model": "image_gen", "mode": "create", "prompt": "test"}}
+        "provider": "pi-imagegen", "model": "default", "mode": "create", "prompt": "test"}}
         for i in range(10)]
     canvas = service.store.create_canvas("batch", {"nodes": nodes, "edges": []})
     get_canvas = Mock(wraps=service.store.get_canvas)

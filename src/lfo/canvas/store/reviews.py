@@ -1,6 +1,7 @@
 """Review claim, decision, re-open and derived-output review state."""
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -45,10 +46,9 @@ def _validate_review(review: Any) -> dict[str, Any]:
             code="review_decision_type",
             status=400,
         )
-    # Keep the public schema stable even if a caller supplied status as an alias.
     normalized["decision"] = decision
     path, digest = _review_binding(normalized)
-    if not path or not digest:
+    if not path or not path.strip() or not digest or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
         raise CanvasStoreError(
             "review must bind output_path and output_sha256",
             code="review_output_binding_required",
@@ -59,9 +59,9 @@ def _validate_review(review: Any) -> dict[str, Any]:
         raise CanvasStoreError(
             "review evidence must be an array", code="review_evidence_type", status=400
         )
-    if len(evidence) == 0:
+    if not evidence or any(not isinstance(item, str) or not item.strip() for item in evidence):
         raise CanvasStoreError(
-            "review evidence must not be empty", code="review_evidence_required", status=400
+            "review evidence requires nonempty text", code="review_evidence_required", status=400
         )
     if "end_state" in normalized and not isinstance(normalized["end_state"], Mapping):
         raise CanvasStoreError(
@@ -71,6 +71,10 @@ def _validate_review(review: Any) -> dict[str, Any]:
     if not isinstance(unverified, Sequence) or isinstance(unverified, (str, bytes, bytearray)):
         raise CanvasStoreError(
             "review unverified must be an array", code="review_unverified_type", status=400
+        )
+    if any(not isinstance(item, str) or not item.strip() for item in unverified):
+        raise CanvasStoreError(
+            "unverified items require nonempty text", code="review_unverified_type", status=400
         )
     if decision == "ACCEPT" and len(unverified) > 0:
         raise CanvasStoreError(
@@ -110,6 +114,10 @@ class _Reviews(_Connection):
                         f"run {run_id} already has a terminal production review",
                         code="review_terminal",
                     )
+            if owner_token is not None and owner_token in (row["owner_token"], row["recovery_token"]):
+                raise CanvasStoreError(
+                    "claim review with a separate token", code="review_owner_conflict", status=403
+                )
             claimed = row["review_owner_token"]
             if claimed is not None:
                 if owner_token is not None and owner_token == claimed:
@@ -117,7 +125,11 @@ class _Reviews(_Connection):
                 raise RunStateError(
                     f"run {run_id} is already claimed for review", code="review_busy"
                 )
-            token = owner_token or uuid4().hex
+            if owner_token is not None:
+                raise CanvasStoreError(
+                    "only the service can issue a review token", code="review_owner_conflict", status=403
+                )
+            token = uuid4().hex
             now = _now()
             self._conn().execute(
                 "UPDATE node_runs SET review_owner_token = ?, updated_at = ? WHERE id = ?",
@@ -412,10 +424,7 @@ class _Reviews(_Connection):
                     code="review_owner_conflict",
                     status=403,
                 )
-            # A review claim is separate from execution ownership.  For a
-            # caller that deliberately reuses the original execution token,
-            # accepting it here is safe and makes script-run QC convenient.
-            if review_owner is None and row["owner_token"] != owner_token:
+            if review_owner is None or owner_token in (row["owner_token"], row["recovery_token"]):
                 raise CanvasStoreError(
                     "claim the production review before recording it",
                     code="review_owner_required",
@@ -425,7 +434,7 @@ class _Reviews(_Connection):
             self._conn().execute(
                 "UPDATE node_runs SET review = ?, review_owner_token = ?, "
                 "reviewed_at = ?, updated_at = ? WHERE id = ?",
-                (_dump(normalized_review), review_owner or owner_token, now, now, run_id),
+                (_dump(normalized_review), review_owner, now, now, run_id),
             )
             updated = (
                 self._conn().execute("SELECT * FROM node_runs WHERE id = ?", (run_id,)).fetchone()

@@ -4,7 +4,7 @@
 
 通用身份/IP、产品/服装、最终版式可委托[资产专能](../../visual-design-creator/SKILL.md)，沿用cast ID/阶段和主计划版本；本文件歌词/空间/风格卡要求仍有效。最终展示网格同时存在，不按故事时刻或六Shot拆，实际首帧按当时构图准备。
 
-按单镜控制需要制作资产。现有素材可用时直接复用；新图由用户或授权执行者在 Canvas 选择当前已接入的图片能力（如本地 `comfy-qwen-image`、`comfy-h3-image`、本机 `aistudio-image`、`codex-cli-image` 或宿主图片工具）或现有文件。`queued` 脚本型能力由 Canvas worker 生成；`pending_agent` 能力需要当前宿主真实工具。每张参考明确身份、服装、空间、构图、光色或媒介等用途，避免相互冲突的要求。
+按单镜控制需要制作资产。现有素材可用时直接复用。新图由用户或授权执行者在 Canvas 选择当前已接入的图片能力，例如本地 `comfy-qwen-image`、`comfy-h3-image`、本机 `aistudio-image`、`pi-imagegen` 或现有文件。`queued` 脚本型能力由 Canvas worker 生成，`pending_agent` 能力需要当前宿主真实工具。每张参考明确身份、服装、空间、构图、光色或媒介等用途，避免相互冲突的要求。
 
 ## 先做独立参考卡，再做单镜首帧
 

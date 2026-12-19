@@ -6,6 +6,7 @@ import json
 import subprocess
 import threading
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -270,6 +271,19 @@ def test_confirm_batch_all_or_nothing_and_idempotency(
             ],
         )
         assert [r["id"] for r in retried["runs"]] == [r["id"] for r in result["runs"]]
+        replay = service.confirm(canvas["id"], "v1", canvas["version"], "b-req-1")
+        assert replay["id"] == result["runs"][0]["id"]
+        assert not service.readiness(canvas["id"], "v1")["ready"]
+        with pytest.raises(CanvasError) as busy:
+            service.confirm(canvas["id"], "v1", canvas["version"], "different")
+        assert busy.value.code == "node_busy"
+        with pytest.raises(CanvasError) as partial:
+            service.confirm_batch(canvas["id"], canvas["version"], [
+                {"node_id": "v1", "request_id": "b-req-1"},
+                {"node_id": "v3", "request_id": "different"},
+            ])
+        assert partial.value.code == "request_conflict"
+        assert len(service.store.list_runs(canvas["id"])) == 2
 
         # Request conflict across nodes rejected
         with pytest.raises(CanvasError) as exc_info:
@@ -315,8 +329,56 @@ def test_http_routes_for_atomic_operations(
             assert resp.status == 201
             payload = json.loads(resp.read().decode("utf-8"))
         assert len(payload["runs"]) == 1
-        assert payload["runs"][0]["request_id"] == "http-req-1"
+        run = payload["runs"][0]
+        assert run["request_id"] == "http-req-1" and run["snapshot"]["prompt"] == "镜头持续推进"
+        events_url = f"http://127.0.0.1:{port}/api/events?canvas_id={canvas['id']}"
+        with urllib.request.urlopen(events_url, timeout=10) as resp:
+            cursor = json.load(resp)["cursor"]
+        assert cursor > 0
+        with urllib.request.urlopen(f"{events_url}&after={cursor}&wait_seconds=0.05", timeout=10) as resp:
+            assert json.load(resp) == {"events": [], "cursor": cursor}
+        assert service.run_summary(run["id"])["status"] == "queued"
+        assert len(service.store.list_runs(canvas["id"])) == 1
     finally:
         server.shutdown()
         server.server_close()
+        service.close()
+
+
+def test_freeze_failure_preserves_existing_inputs(tmp_path, monkeypatch):
+    monkeypatch.setenv("LFO_AISTUDIO_BASE_URL", "http://127.0.0.1:2048")
+    settings = CanvasSettings(PROJECT, tmp_path / "state", tmp_path / "media", 0)
+    service = CanvasService(settings, start_worker=False)
+    try:
+        nodes, edges, requests = [], [], []
+        for name in ("one", "two"):
+            frame = _make_image(settings.media_root / f"{name}.png")
+            asset = service.media.import_file(str(frame))
+            source = f"image-{name}"
+            nodes.append(dict(id=source, type="asset", position=dict(x=0, y=0), data=dict(asset=asset)))
+            video = _video_node(name)
+            video["data"]["mode"] = "i2v"
+            nodes.append(video)
+            edges.append(dict(id=f"edge-{name}", source=source, target=name,
+                              sourceHandle="output", targetHandle="first_frame"))
+            requests.append(dict(node_id=name, request_id=name))
+        graph = dict(nodes=nodes, edges=edges, selection=[], viewport=dict(x=0, y=0, zoom=1))
+        canvas = service.store.create_canvas("rollback", graph)
+        root = settings.data_dir / "inputs"
+        existing = root / uuid.uuid5(uuid.NAMESPACE_URL, "two").hex
+        existing.mkdir(parents=True)
+        original = existing / "input-1.png"
+        original.write_bytes(b"keep")
+        with pytest.raises(ValueError, match="冻结"):
+            service.confirm_batch(canvas["id"], canvas["version"], requests)
+        assert original.read_bytes() == b"keep"
+        assert list(root.iterdir()) == [existing]
+        assert not service.store.list_runs(canvas["id"])
+        requests[1]["request_id"] = "missing"
+        (settings.media_root / "two.png").unlink()
+        with pytest.raises(ValueError, match="素材"):
+            service.confirm_batch(canvas["id"], canvas["version"], requests)
+        assert list(root.iterdir()) == [existing]
+        assert not service.store.list_runs(canvas["id"])
+    finally:
         service.close()

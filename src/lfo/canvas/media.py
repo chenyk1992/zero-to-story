@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import os
 import re
 import shutil
+import sys
 import threading
 import uuid
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +43,25 @@ def media_kind(path: Path) -> str:
         raise ValueError("请选择图片、视频或音频文件") from exc
 
 
+def _change_time(fd: int, stat: os.stat_result) -> int:
+    if sys.platform != "win32":
+        return stat.st_ctime_ns
+    import ctypes
+    import msvcrt
+
+    # Windows st_ctime is creation time. FILE_BASIC_INFO.ChangeTime tracks overwrites.
+    handle = ctypes.c_void_p(msvcrt.get_osfhandle(fd))
+    info = (ctypes.c_int64 * 5)()
+    if not ctypes.windll.kernel32.GetFileInformationByHandleEx(handle, 0, ctypes.byref(info), ctypes.sizeof(info)):
+        return 0
+    return info[3]
+
+
+def _fingerprint(fd: int) -> tuple[int, ...]:
+    stat = os.fstat(fd)
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, _change_time(fd, stat)
+
+
 class CanvasMedia:
     def __init__(self, settings: CanvasSettings) -> None:
         self.settings = settings
@@ -48,20 +70,18 @@ class CanvasMedia:
 
     def _cached_digest(self, path: Path) -> str:
         """Reuse read-only checks; confirmation still hashes the actual bytes."""
-        with self._digest_lock:
-            before = path.stat()
-            fingerprint = (before.st_dev, before.st_ino, before.st_size,
-                           before.st_mtime_ns, before.st_ctime_ns)
+        with self._digest_lock, path.open("rb") as stream:
+            fd = stream.fileno()
+            fingerprint = _fingerprint(fd)
             key = str(path)
             cached = self._digests.get(key)
-            if cached is not None and cached[0] == fingerprint:
+            if fingerprint[-1] and cached is not None and cached[0] == fingerprint:
                 return cached[1]
-            with path.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            after = path.stat()
-            if fingerprint != (after.st_dev, after.st_ino, after.st_size,
-                               after.st_mtime_ns, after.st_ctime_ns):
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            if fingerprint != _fingerprint(fd) or not os.path.samestat(os.fstat(fd), path.stat()):
                 raise ValueError("素材在检查期间发生变化")
+            if not fingerprint[-1]:
+                return digest
             if len(self._digests) >= 256:
                 self._digests.pop(next(iter(self._digests)))
             self._digests[key] = (fingerprint, digest)
@@ -123,7 +143,9 @@ class CanvasMedia:
                     raise ValueError("已采用素材或其来源发生变化，请重新核实")
         return path
 
-    def freeze(self, snapshot: dict[str, Any], request_id: str) -> dict[str, Any]:
+    def freeze(
+        self, snapshot: dict[str, Any], request_id: str, *, rollback: ExitStack | None = None
+    ) -> dict[str, Any]:
         frozen = copy.deepcopy(snapshot)
         folder = self.settings.data_dir / "inputs" / uuid.uuid5(uuid.NAMESPACE_URL, request_id).hex
         counter = 0
@@ -135,12 +157,17 @@ class CanvasMedia:
             if isinstance(value, dict):
                 if "path" in value and "kind" in value:
                     source = self.validate_input(value)
-                    folder.mkdir(parents=True, exist_ok=True)
+                    if counter == 0:
+                        try:
+                            folder.mkdir(parents=True, exist_ok=False)
+                        except FileExistsError as exc:
+                            raise ValueError("该请求已有冻结输入，请先核实原任务") from exc
+                        cleanup.callback(shutil.rmtree, folder, ignore_errors=True)
                     counter += 1
                     target = folder / f"input-{counter}{source.suffix.lower()}"
                     digest = hashlib.sha256()
                     before = source.stat()
-                    with source.open("rb") as reader, target.open("wb") as writer:
+                    with source.open("rb") as reader, target.open("xb") as writer:
                         for block in iter(lambda: reader.read(1024 * 1024), b""):
                             digest.update(block)
                             writer.write(block)
@@ -161,7 +188,12 @@ class CanvasMedia:
                 return {key: visit(item) for key, item in value.items()}
             return value
 
-        frozen["inputs"] = visit(frozen.get("inputs", {}))
+        with ExitStack() as cleanup:
+            frozen["inputs"] = visit(frozen.get("inputs", {}))
+            if rollback is not None:
+                rollback.enter_context(cleanup.pop_all())
+            else:
+                cleanup.pop_all()
         return frozen
 
     def execution_snapshot(self, snapshot: dict[str, Any]) -> dict[str, Any]:

@@ -2,7 +2,7 @@
 
 处理字形/排字、包装材料或声画关系时，按[具体交接](../../canvas-workspace/references/creative-handoff.md#字形包装与声音互动的具体交接)从 ad_plan 提取当前 Shot 的准确内容、可见过程、素材版本和制作责任，并写入完整 prompt、真实参考或后期清单。
 
-用于保存项目、制作或继续成片。[共同交接](../../canvas-workspace/references/creative-handoff.md)定义源协调、文字/时间和接口；ad_plan 持有广告创作事实，Canvas 持有运行、快照与采用记录。
+[共同交接](../../canvas-workspace/references/creative-handoff.md)定义源协调、文字、时间和接口。ad_plan 持有创作事实，Canvas 持有运行、快照与采用记录。
 
 按[共同风格交接](../../canvas-workspace/references/creative-handoff.md#整体风格的继承与分镜方法)从 ad_plan 继承整体媒介、美术、品牌气质及局部变化，并传给受托专能。将当前 Shot 的具体视觉特征写入 H3 正文和对应参考；同时沿用已核实的产品事实与准确文案。
 
@@ -20,7 +20,7 @@
 | 参考/替换分析 | [分析](../../video-deconstruct-analyzer/SKILL.md)：对象/窗口/保留与变化证据，不改广告策略 |
 | 开场片名/卡司专业序列 | [标题序列](../../title-sequence-creator/SKILL.md)：限定文字与镜头/声音事实及实际成果，广告保留总长、主张与主源 |
 
-每项委托引用 ad_plan 版本和单元范围，说明锁定事实、可调整内容、所需素材、授权与完成条件；专能返回实际成果和待核项，由广告主责整合。歌曲可作为独立音乐成果交付，广告计划继续维护全片内容。
+委托时引用 ad_plan 版本、单元范围、锁定事实及可调整内容，按共享规则交接。音乐可独立交付，广告主责整合全片。
 
 ## Panel、模式与参数
 
@@ -48,6 +48,6 @@
 
 已有项目主源按配置media_root/projects/<canvas_id>/ad_plan.md，document.content投影、source_path实际路径，媒体content当前事实/位置/版本；定稿保存data.prompt。计划换版核对差异，只同步受影响草稿，不覆盖用户新编辑/冻结快照。
 
-读取最新 Canvas 的参数与素材连线，按[生成前审核](ad-collaboration.md#广告与宣传片的分阶段协作)核对当前 Panel 的完整实际输入，处理关键冲突并确认 readiness，再按[共享规则](../../../../guides/ai-system-prompt.md#唯一执行入口)在已有授权范围内创建请求。本地 Comfy 的 queued 请求由 worker 执行，pending_agent 请求由具备真实工具的会话领取；保留 request_id 与 execution_snapshot。执行状态未明时按共享规则核对原请求；成功媒体的内容修订和成片检查见[后期与验收](finishing-and-review.md)。缺少工具时说明受影响的制作环节。
+提交前读取最新画布参数与连线，按[生成前审核](ad-collaboration.md#广告与宣传片的分阶段协作)核对实际输入，处理冲突并确认 readiness。按[共享执行规则](../../../../guides/ai-system-prompt.md#唯一执行入口)在授权内创建请求，保留 request_id 与 execution_snapshot。状态未明时核实原请求，内容修订与交付见[后期与验收](finishing-and-review.md)。
 
 全部生成段时长与 Panel 合计、目标片长对应；真实界面录屏、截图动画或代码渲染插段按[产出通道预检](ad-direction.md#产出通道预检生成画面与真实界面代码渲染)与[共同文字交接](../../canvas-workspace/references/creative-handoff.md#逐项文字与时间)在编辑清单记录实际采用窗口、脱敏状态和成片位置，不伪造视频生成 run。按锁定时长设计每个 Panel 的动作与结构；确需调整时长、增加生成段或变速时，回广告主责确定后更新计划。按交付要求核对 24fps 帧对齐差异。

@@ -132,7 +132,7 @@ def test_project_hooks_reach_same_plan_through_real_mcp_and_interrupt(continuati
                                     "position": {"x": 0, "y": 0},
                                     "data": {
                                         "prompt": "测试图",
-                                        "provider": "codex-imagegen",
+                                        "provider": "pi-imagegen",
                                         "mode": "create",
                                     },
                                 },

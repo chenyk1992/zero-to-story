@@ -27,8 +27,8 @@ def test_runtime_image_limit_can_reduce_concurrency_without_changing_provider(
                     "type": "image",
                     "position": {"x": i, "y": 0},
                     "data": {
-                        "provider": "codex-imagegen",
-                        "model": "image_gen",
+                        "provider": "pi-imagegen",
+                        "model": "default",
                         "mode": "create",
                         "prompt": "independent image",
                     },
@@ -42,11 +42,11 @@ def test_runtime_image_limit_can_reduce_concurrency_without_changing_provider(
             service.confirm(canvas["id"], str(i), canvas["version"], f"request-{i}")
             for i in range(2)
         ]
-        service.claim_agent(runs[0]["id"], ["image_gen"])
+        service.claim_agent(runs[0]["id"], ["GenerateImages"])
         with pytest.raises(CanvasError, match="busy"):
-            service.claim_agent(runs[1]["id"], ["image_gen"])
+            service.claim_agent(runs[1]["id"], ["GenerateImages"])
         assert all(
-            run["snapshot"]["provider"] == "codex-imagegen" for run in service.store.list_runs()
+            run["snapshot"]["provider"] == "pi-imagegen" for run in service.store.list_runs()
         )
     finally:
         service.close()

@@ -2,6 +2,10 @@
 
 页面、MCP 和项目命令行共用本地画布服务。先按[共享规则](ai-system-prompt.md)明确授权和用途。[画布操作索引](../.agents/skills/canvas-workspace/references/operations.md)列出工具入口，[MCP 实现](../src/lfo/canvas/mcp_server.py)提供参数和请求体。
 
+## 北极星默认生图
+
+图片节点选择「北极星默认生图」`pi-imagegen`，使用北极星设置中的图像模型。生成图片无需连线，参考图片编辑连接 1 至 4 张图片。画幅为提示偏好。确认执行后，由已加载 `pi-desktop/imagegen` 且可调用 `GenerateImages` 的北极星会话领取，按[宿主回填流程](../.agents/skills/canvas-workspace/references/agent-result-handoff.md)逐张回填。编辑时按顺序将冻结参考图复制到会话临时目录并核对哈希。页面排队不会唤醒会话。模型未配置时在北极星设置中选择图像生成模型。
+
 ## 启动与宿主接入
 
 新环境按 [Windows 使用指南](windows-setup.md)只读预检，按[安装指南](install-guide.md)准备项目依赖和前端。检查与启动不授权安装或迁移私有数据。
@@ -18,7 +22,7 @@
 ## 一次工作单元
 
 1. 按当前版本精读目标节点及直接输入。批量编辑时合并同批操作，发生版本冲突先重读并合并，保留用户修改。
-2. 核对授权、输入和 `canvas_readiness`，确认后使用冻结的 `execution_snapshot`。运行中可以继续改草稿。重复查询或恢复使用原 `request_id`，不可换编号绕过未完成任务。
+2. 核对授权和当前输入，复用同版本 `production` 中的就绪信息。保存后按新版本确认，服务重新预检并冻结。执行使用 `execution_snapshot`，运行中可以继续改草稿。查询或恢复使用原 `request_id`，不可换编号绕过未完成任务。
 3. 脚本任务由服务执行。Agent 任务由具备工具的会话独占领取，提交一次。阶段变化时记录进度和真实提供方编号，回填实际文件。需要采用时检查内容。普通技术组件只记录技术结果。
 4. 返回必要的版本、末态、未核实项和后续依赖。仅持续生产按[接续指南](canvas-continuation.md)登记范围、核对待办及唤醒条件。需要下一代理时须实际派发。
 
@@ -37,6 +41,7 @@
 执行状态、执行阶段、本地关注和内容采用分别记录。未领取请求可取消。用户暂停跟进时用 `canvas_attention` 记录 `paused`，明确不再跟进时用 `abandoned` 并写原因。断线、停止等待、空队列或查不到历史时保留远端未知状态，不推断任务终止。
 
 按[执行与恢复](../.agents/skills/canvas-workspace/references/operations.md#执行与恢复)选择原执行者、恢复领取或已丢失令牌的交接。需要移交时读取完整 run，原样提供最新 `expected_updated_at` 和具体原因，不在原因中记录令牌。冲突后重新读取。
+恢复领取后只有当前恢复令牌能核实结果。证据中的 provider_task_id 如已提供，须与原运行及本次提交的任务编号一致。重复确认同一意图时沿用原 request_id。
 
 `canvas_reconcile` 只核实原请求。提交原请求编号、匹配的远端终态、证据来源和理由，成功时补回同一请求的实际文件。已证实提供方结束但结果回收或本地校验失败时，只取回原结果。证据约束见[存储层](../src/lfo/canvas/store/handoff.py)及[恢复测试](../tests/canvas/test_production.py)。
 
@@ -64,6 +69,7 @@ Comfy 的机器级回执与画布状态分别核实。先查提交占用，再�
 按[验收要求](ai-system-prompt.md#产出后一次必要验收)查看实际版本和相关声音。`metadata.review_materials` 中的抽样、无声候选或尾帧只辅助审查，准备失败不重提生成。画面、动作、身份、对白和声音分别按用途判断。
 
 - 首次审片用 `canvas_claim_review` 和 `canvas_review` 登记实际文件、证据、末态与未核实项。关键证据不足时不采用。未完成的审片不得抢占，丢失令牌按[移交要求](../.agents/skills/canvas-workspace/references/operations.md#执行与恢复)处理。
+- 使用独立的审片令牌，执行或恢复令牌不能兼用。证据和未核实项逐条填写非空文本。原片按回填 SHA-256 复核，后期文件另存，保留原片。
 - 已完成的 `INCONCLUSIVE` 可带原因和最新版本重开。已拒绝视频经实际后期修复后，用 `canvas_review_derived` 登记原运行目录内路径和内容均不同的新版本，不覆盖源文件。详见[采用版本与后期](../.agents/skills/canvas-workspace/references/creative-handoff.md#采用版本与后期)和[派生版测试](../tests/canvas/test_derived_review.py)。
 - 精确续演时记录人物位置、朝向、物品接触和已完成动作。用[真实尾帧绑定](../.agents/skills/canvas-workspace/references/operations.md#通用导入编辑与真实尾帧)固定采用版本。禁止原位覆盖采用媒体或用普通上传绕过来源检查。草稿绑定不提交生成。
 
