@@ -23,6 +23,7 @@
 | 都市赛璐璐 / City Pop、中式仙宫，或观察式纪实/日常非虚构的风格设计 | 读同一[风格参考](visual-style-profiles.md)的对应分支，落实运动、空间、自然光空气感与声音；按当前作品范围交付 |
 | 风格化3D、国漫块面或带绘画表面的3D | 读同一参考的[3D分支](visual-style-profiles.md#风格化3d与混合叙事)，声音分工另按混合叙事 |
 | 细化当前镜头的动作或表演 | 仅按需要读[动作导演参考](action-direction.md)或[表演导演参考](performance-direction.md)，再写回已有的 Setup、状态与转场字段 |
+| 影视武打、徒手套招、兵器对决或多人围攻 | 需要设计打法、连续变招和动作造型时读[影视武术编排](martial-arts-choreography.md)，按双方应对安排摄影与剪辑 |
 | 多人、反打、出入口、遮挡或复杂走位 | 读[复杂场面调度](blocking-direction.md)，稳定场景位置后再转为各机位画面关系 |
 | 为已锁定画面制作配乐 | 保持本故事流程，只复用[音乐方向的锁定画面分支](../../music-video-creator/references/music-direction.md#锁定画面配乐)，保留画面、对白与动作时点 |
 | 完整故事生产的结构化蓝图（仅完整工程档） | 长篇改编、多场景复杂线索或 `> 5` 个 Panel 的项目从完整故事板编译时读[创作蓝图](creative-blueprint.md)；`<= 5` 个 Panel 的简单原创短片默认走轻量档，免建蓝图 |
