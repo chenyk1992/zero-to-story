@@ -24,7 +24,7 @@ _UNKNOWN_RESOURCE_KEY = "legacy:unknown"
 
 _DEFAULT_RESOURCE_CAPACITY = 1
 
-_MAX_IMAGE_CAPACITY = 2
+_MAX_IMAGE_CAPACITY = 10
 
 def _require_name(name: Any) -> str:
     if not isinstance(name, str) or not name.strip():
@@ -102,7 +102,7 @@ def _require_resource_capacity(capacity: Any, resource_key: str | None = None) -
         and capacity > _MAX_IMAGE_CAPACITY
     ):
         raise CanvasStoreError(
-            "external image resource capacity cannot exceed 2",
+            "external image resource capacity cannot exceed 10",
             code="resource_capacity_limit",
             status=400,
         )

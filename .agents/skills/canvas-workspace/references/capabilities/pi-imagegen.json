@@ -5,7 +5,7 @@
   "node_types": ["image"],
   "execution": "agent",
   "requires_tools": ["GenerateImages"],
-  "resource": {"key": "image:pi-imagegen", "capacity": 1},
+  "resource": {"key": "image:pi-imagegen", "capacity": 10},
   "models": [{"id": "default", "label": "北极星设置中的图像模型"}],
   "modes": [{"id": "create", "label": "生成图片"}, {"id": "edit", "label": "参考图片编辑"}],
   "fields": [{"key": "aspect_ratio", "label": "画幅偏好", "type": "text", "group": "specs", "required": false}],

@@ -14,7 +14,7 @@ class CanvasSettings:
     data_dir: Path
     media_root: Path
     port: int = 8765
-    image_concurrency: int = 2
+    image_concurrency: int = 10
 
     @classmethod
     def resolve(
@@ -34,9 +34,9 @@ class CanvasSettings:
                 Path(override) if override else base / "zero-to-story" / "canvas" / project_key
             )
         workspace = Path(os.environ.get("LFO_WORKSPACE", str(root / "workspace")))
-        image_concurrency = int(os.environ.get("LFO_IMAGE_CONCURRENCY", "2"))
-        if image_concurrency not in {1, 2}:
-            raise ValueError("LFO_IMAGE_CONCURRENCY must be 1 or 2")
+        image_concurrency = int(os.environ.get("LFO_IMAGE_CONCURRENCY", "10"))
+        if not 1 <= image_concurrency <= 10:
+            raise ValueError("LFO_IMAGE_CONCURRENCY must be between 1 and 10")
         return cls(
             root, data_dir.resolve(), (media_root or workspace).resolve(), port, image_concurrency
         )

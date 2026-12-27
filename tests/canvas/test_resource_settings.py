@@ -52,12 +52,48 @@ def test_runtime_image_limit_can_reduce_concurrency_without_changing_provider(
         service.close()
 
 
-@pytest.mark.parametrize("value", ["0", "3", "invalid"])
+@pytest.mark.parametrize("value", ["0", "11", "invalid"])
 def test_invalid_image_limit_is_reported(tmp_path, monkeypatch, value):
     monkeypatch.setenv("LFO_IMAGE_CONCURRENCY", value)
     with pytest.raises(ValueError):
         CanvasSettings.resolve(tmp_path, tmp_path / "state", tmp_path / "media")
 
+
+def test_pi_imagegen_allows_parallel_claims_up_to_configured_limit(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("LFO_IMAGE_CONCURRENCY", raising=False)
+    root = Path(__file__).resolve().parents[2]
+    settings = CanvasSettings.resolve(root, tmp_path / "state", tmp_path / "media")
+    service = CanvasService(settings, start_worker=False)
+    try:
+        graph = {
+            "nodes": [
+                {
+                    "id": f"img_{i}",
+                    "type": "image",
+                    "position": {"x": i, "y": 0},
+                    "data": {
+                        "provider": "pi-imagegen",
+                        "model": "default",
+                        "mode": "create",
+                        "prompt": f"image {i}",
+                    },
+                }
+                for i in range(11)
+            ],
+            "edges": [],
+        }
+        canvas = service.store.create_canvas("parallel-pi", graph)
+        runs = [
+            service.confirm(canvas["id"], f"img_{i}", canvas["version"], f"par-{i}")
+            for i in range(11)
+        ]
+        assert all(r["resource_capacity"] == 10 for r in runs)
+        for r in runs[:10]:
+            service.claim_agent(r["id"], ["GenerateImages"])
+        with pytest.raises(CanvasError, match="busy"):
+            service.claim_agent(runs[10]["id"], ["GenerateImages"])
+    finally:
+        service.close()
 
 def test_project_comfy_mcp_config_satisfies_capability_check(tmp_path, monkeypatch) -> None:
     project = tmp_path / "project"
