@@ -8,7 +8,9 @@
 
 H3 需要已配置的节点和模型；`pika_flex_int8`（默认推荐）需要 INT8 ConvRot 扩散/视频 VAE 模型与 `pika_h3_flex_*_v1_bf16.safetensors` LoRA，`pika_flex_nvfp4`（备用）需要 `MiniMax_H3_*_pruned_nvfp4.safetensors` 与相同 LoRA。Qwen 图片和 TTS 需要各自节点与模型。每次运行以 MCP 的实时节点、模型文件名及工作流预检为准，不用旧检查记录替代。
 
-项目默认使用 `pika_flex_int8`（6 步 Pika Flex LoRA、INT8 ConvRot 权重与视频 VAE、Spark 20%）。本机已验证 ComfyUI 0.49.0 的 `BlockSparseAttention` 支持 `spark-attn`。在其他机器上可选「常规注意力」关闭 Spark。`pika_flex_nvfp4` 仍为 6 步备用配置，`native` 至少 8 步。流程不按 GPU 型号分支，也不自动下载模型或更新节点。具体参数与实测结果见 [Pika Flex 指南](h3-pika-flex.md)。
+项目默认使用 `pika_flex_int8`（6 步 Pika Flex LoRA、INT8 ConvRot 权重与视频 VAE、Spark 20%）。本机已验证 ComfyUI 0.50.0 的 `BlockSparseAttention` 支持 `spark-attn`。在其他机器上可选「常规注意力」关闭 Spark。`pika_flex_nvfp4` 仍为 6 步备用配置，`native` 至少 8 步。流程不按 GPU 型号分支，也不自动下载模型或更新节点。具体参数与实测结果见 [Pika Flex 指南](h3-pika-flex.md)。
+
+本机 RTX 5080 16GB 由核显负责显示输出，ComfyUI 运行 0.50.0（PyTorch 2.12.1+cu130、comfy-aimdo 0.6.2）。显存管理沿用默认：`NORMAL_VRAM`、DynamicVRAM、async offload 2 streams、NVML pressure、pinned memory 上限 12876MB 与 NVMe `fast_disk=True` 自动生效，不追加 `--highvram`、`--gpu-only`、`--lowvram`、`--reserve-vram`、`--vram-headroom`、`--high-ram` 或 cache 类参数。启动附加项保存在 comfy-cli 配置 `default_launch_extras`，保持 `--use-sage-attention --enable-manager`；`manager_gui_mode=disable` 用于关闭 comfy-cli 的自动注入，避免后台启动重复传入 `--enable-manager`。
 
 ## 画布服务配置
 
