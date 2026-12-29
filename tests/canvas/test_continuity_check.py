@@ -146,8 +146,11 @@ def test_binding_version(adopted, field, asset):
     assert [item['code'] for item in inspect_handoff(*args)] == ['CONT-IDENTITY']
 
 
-def test_handoff_cli(adopted, tmp_path):
+def test_handoff_cli(adopted, tmp_path, monkeypatch):
     service, canvas, doc, _ = adopted
+    host = str(Path(sys.executable))
+    monkeypatch.setenv('LFO_COMFY_MCP_COMMAND', host)
+    monkeypatch.setenv('LFO_COMFY_MCP_COMFY_BIN', host)
     doc.update(schema='zero-to-story.creative-blueprint.v2', dialogue=[])
     doc['panels'].append(dict(id='P3', shot_ids=['C3'], duration_s=5))
     doc['generation']['panel_plans'] = [dict(panel_id='P3', operation='video.text_to_video')]
