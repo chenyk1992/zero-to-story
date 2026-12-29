@@ -1314,7 +1314,29 @@ def _validate_links_and_continuity(
                     )
                 )
 
-def validate_blueprint(document: object) -> list[Issue]:
+def _validate_historical_story(
+    root: Mapping[str, Any],
+    coverage: Mapping[str, Mapping[str, Any]],
+    issues: list[Issue],
+) -> None:
+    path = "historical_story"
+    story = _mapping(root.get(path))
+    if story is None:
+        issues.append(Issue(path, "must be an object for historical narratives"))
+        return
+    _require_text(story, "question", path, issues)
+    for role in ("setup", "turn", "payoff"):
+        event_id = _require_text(story, role, path, issues)
+        if event_id is None:
+            continue
+        event = coverage.get(event_id)
+        if event is None:
+            issues.append(Issue(f"{path}.{role}", f"unknown coverage id {event_id!r}"))
+        elif event.get("priority") == "optional":
+            issues.append(Issue(f"{path}.{role}", f"{event_id!r} must be mandatory coverage"))
+
+
+def validate_blueprint(document: object, *, history: bool = False) -> list[Issue]:
     """Return all creative preflight issues in ``document``.
 
     The function intentionally returns every issue in one pass so a writer can
@@ -1362,6 +1384,8 @@ def validate_blueprint(document: object) -> list[Issue]:
         panel_ids=set(panel_by_id),
         issues=issues,
     )
+    if history or "historical_story" in root:
+        _validate_historical_story(root, coverage_by_id, issues)
     generation = _mapping(root.get("generation"))
     shot_by_id, ordered_shots, limits = _validate_generation(
         generation,
@@ -1452,6 +1476,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Validate a zero-to-story creative blueprint before media generation."
     )
     parser.add_argument("blueprint", type=Path, help="path to creative_blueprint.json")
+    parser.add_argument("--history", action="store_true", help="require historical story coverage links")
     parser.add_argument(
         "--json",
         action="store_true",
@@ -1465,7 +1490,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         issues = [Issue(str(args.blueprint), str(exc))]
     else:
-        issues = validate_blueprint(document)
+        issues = validate_blueprint(document, history=args.history)
 
     errors = [issue for issue in issues if issue.severity == "error"]
     status = "failed" if errors else "needs_review" if issues else "passed"

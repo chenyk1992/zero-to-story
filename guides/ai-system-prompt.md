@@ -4,7 +4,7 @@
 
 ## 职责与最小交接
 
-影视、独立音乐/MV、广告分别由 `zero-to-story`、`music-video-creator`、`advertising-creator` 统筹，继承[整体风格](../.agents/skills/zero-to-story/references/style-selection.md)。配乐或道具露出不改变主责。微短剧可用 `short-drama-production`，历史悬念短片用 `historical-story-film`。`*-executor` 仅供画布内部调用。
+影视、独立音乐/MV、广告分别由 `zero-to-story`、`music-video-creator`、`advertising-creator` 统筹，继承[整体风格](../.agents/skills/zero-to-story/references/style-selection.md)。配乐或道具露出不改变主责。微短剧可用 `short-drama-production`；历史题材先用 `historical-story-film` 整理选题与史料边界，成片创作交 `zero-to-story`。`*-executor` 仅供画布内部调用。
 
 主责自选做法和顺序，负责对白、授权、验收和交付。仅分工有收益或需独立审核时查[影视](../.agents/skills/zero-to-story/references/story-collaboration.md)、[音乐](../.agents/skills/music-video-creator/references/music-collaboration.md)或[广告](../.agents/skills/advertising-creator/references/ad-collaboration.md)协作说明。交接目标、版本、必要事实、素材和授权边界，返回实际成果、证据及未决依赖。盲审只给作品和中性问题，先保存观察，再由主责决定采用。模型观察不得冒充用户选择或大众评价。
 

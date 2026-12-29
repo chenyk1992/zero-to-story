@@ -983,3 +983,52 @@ def test_different_state_sources_across_cutaway():
     assert not MODULE.validate_blueprint(draft)
     shots[0]['carry_from'] = {holder: 'C002'}
     assert any('CONT-SOURCE' in i.message for i in MODULE.validate_blueprint(draft))
+
+
+def _historical_blueprint() -> dict[str, Any]:
+    draft = _valid_blueprint()
+    draft["historical_story"] = {
+        "question": "Why did the teacher give up the brush?",
+        "setup": "EV001",
+        "turn": "EV002",
+        "payoff": "EV002",
+    }
+    return draft
+
+
+def test_history_preflight_is_explicit_for_legacy_blueprints(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.json"
+    path.write_text(json.dumps(_valid_blueprint()), encoding="utf-8")
+    command = [sys.executable, str(SCRIPT_PATH), str(path), "--json"]
+    normal = subprocess.run(command, capture_output=True, text=True, check=True)
+    assert json.loads(normal.stdout)["ok"]
+    history = subprocess.run([*command, "--history"], capture_output=True, text=True, check=False)
+    assert history.returncode == 1
+    assert [issue["path"] for issue in json.loads(history.stdout)["issues"]] == ["historical_story"]
+    path.write_text(json.dumps(_historical_blueprint()), encoding="utf-8")
+    valid = subprocess.run([*command, "--history"], capture_output=True, text=True, check=True)
+    assert json.loads(valid.stdout)["status"] == "passed"
+
+
+@pytest.mark.parametrize("links", [("EV001", "EV002", "EV002"), ("EV002", "EV001", "EV001")])
+def test_history_allows_shared_events_and_nonchronological_reveals(links: tuple[str, ...]) -> None:
+    draft = _historical_blueprint()
+    draft["historical_story"].update(zip(("setup", "turn", "payoff"), links, strict=True))
+    assert MODULE.validate_blueprint(draft, history=True) == []
+
+
+@pytest.mark.parametrize("field,value", [("question", "  "), ("setup", []), ("turn", "EV404"), ("payoff", None)])
+def test_historical_story_always_validates_declared_fields(field: str, value: object) -> None:
+    draft = _historical_blueprint()
+    draft["historical_story"][field] = value
+    issues = MODULE.validate_blueprint(draft)
+    assert any(issue.path == f"historical_story.{field}" and issue.severity == "error" for issue in issues)
+
+
+def test_optional_event_cannot_carry_historical_turn() -> None:
+    draft = _historical_blueprint()
+    draft["coverage"][1]["priority"] = "optional"
+    issues = MODULE.validate_blueprint(draft)
+    assert {i.path for i in issues if i.path.startswith("historical_story")} == {
+        "historical_story.turn", "historical_story.payoff",
+    }

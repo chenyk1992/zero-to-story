@@ -41,3 +41,15 @@ Shot 的 `text_strategy` 只概括场景文字。无文字用 `none`，全部由
 规划可先于生成参数确定。制作前按[规格依据](../../../../guides/ai-system-prompt.md#制作规格与判断依据)补齐 `user_constraints` 中的像素预算、采样配置和步数，与故事板及当前能力核对。区分用户指定、作品沿用和主责推断。
 
 按[Panel 交接](panel-execution.md)准备 H3 和画布草稿，授权、依赖和实际视听验收遵循[共享规则](../../../../guides/ai-system-prompt.md)。运行记录、采用结论与恢复状态留在画布。
+
+## 历史叙事预检
+
+历史完整工程在现有蓝图根部加入 `historical_story`。用本片实际问题和覆盖矩阵的事件 ID 替换下例。三个字段指叙事功能，可共享事件，允许倒叙，无固定镜数或时长。回应可以是人物代价、关系变化或证据仍有分歧。
+
+```json
+{"historical_story":{"question":"为什么他选择隐去恩人的姓名？","setup":"EV001","turn":"EV004","payoff":"EV006"}}
+```
+
+运行 `./.venv/Scripts/python.exe .agents/skills/zero-to-story/scripts/validate_creative_blueprint.py --history <蓝图路径>`。缺少该对象、问题或引用，引用不存在或指向 optional，均为错误。引用的事件复用 `source_refs`、`visible_proof`、状态与镜头校验。对象存在时普通命令同样检查。通用蓝图无此对象且未启用历史模式时保持原行为。
+
+预检只查结构。证据能否支持因果、实际表演是否兑现转折，按[历史叙事指南](../../../../guides/historical-storytelling.md)复核。

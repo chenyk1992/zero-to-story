@@ -10,7 +10,6 @@
 | --- | --- | --- |
 | [zero-to-story](../.agents/skills/zero-to-story/SKILL.md) | 影视剧、叙事短片、小说/剧本影像化（支持短片轻量档与长篇蓝图档） | 剧本改编、整体风格与摄影布光设计、必要角色/场景资产、分镜及 Canvas 生产成片 |
 | [short-drama-production](../.agents/skills/short-drama-production/SKILL.md) | 微短剧紧凑四阶段全流程 | 大纲与剧本、角色状态递进卡、空间 2×2 四视图与道具参考、防跳切分镜及单集成片 |
-| [historical-story-film](../.agents/skills/historical-story-film/SKILL.md) | 世界历史 AI 漫剧 | 全球选题查重、史料核验、故事设计与历史验收，调用 `zero-to-story` 完成影视改编和制作 |
 | [music-video-creator](../.agents/skills/music-video-creator/SKILL.md) | 歌词、歌曲、纯器乐、多人轮唱及独立 MV | 词曲创作与听审、音乐时间轴、卡点表演/空间歌词/复古拼贴 MV 方案与成片 |
 | [advertising-creator](../.agents/skills/advertising-creator/SKILL.md) | 品牌广告、企业/活动宣传片、电商与数字产品片 | 概念文案、静态物料或视频成片；含数字产品生成通道 vs 真实界面/代码渲染通道预检与混合接力 |
 | [news-explainer-video](../.agents/skills/news-explainer-video/SKILL.md) | 链接、文档或原视频驱动的资讯解说视频 | 正文与图表核验、原始媒体优先剪辑、18 套风格图解及配音成片 |
@@ -23,6 +22,7 @@
 | --- | --- | --- |
 | [short-drama-screenwriter](../.agents/skills/short-drama-screenwriter/SKILL.md) | 国内/出海连载微短剧与独立情景喜剧编剧 | 选题、人物、分集大纲、可拍剧本、台词诊断与创作交接；不直接执行媒体生成 |
 | [narration-writer](../.agents/skills/narration-writer/SKILL.md) | 历史、科普、人物或知识解说旁白 | 事实依据、可讲稿与声画交接；纯写稿不启动制片 |
+| [historical-story-film](../.agents/skills/historical-story-film/SKILL.md) | 真实历史故事选题、史料核验与素材包研发 | 全球查重、一手来源台账、史实边界与时代考据，生成新会话提示词交接 `zero-to-story` 拍片，支持事后史实复核 |
 | [shuorenhua](../.agents/skills/shuorenhua/SKILL.md) | 中英文文本去 AI 味与自然化审校 | 清理模板腔，保留事实、术语、语域与责任主体 |
 
 ## 三、专项视觉、镜头、语音与平台操作
