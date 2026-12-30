@@ -1032,3 +1032,268 @@ def test_optional_event_cannot_carry_historical_turn() -> None:
     assert {i.path for i in issues if i.path.startswith("historical_story")} == {
         "historical_story.turn", "historical_story.payoff",
     }
+
+def _edit_timeline_blueprint() -> dict[str, Any]:
+    blueprint = _valid_blueprint()
+    blueprint["project"]["target_duration_s"] = 2
+    blueprint["edit_timeline"] = {
+        "fps": 24,
+        "cuts": [
+            {
+                "id": "E001",
+                "panel_id": "P001",
+                "source_in_frame": 8,
+                "source_out_frame": 44,
+                "in_frame": 0,
+                "out_frame": 36,
+                "reason": "视线刚移到门口，省去起步",
+            },
+            {
+                "id": "E002",
+                "panel_id": "P001",
+                "source_in_frame": 90,
+                "source_out_frame": 102,
+                "in_frame": 36,
+                "out_frame": 48,
+                "reason": "有意跳切至回头，响声延续",
+            },
+        ],
+    }
+    return blueprint
+
+
+def test_edit_timeline_allows_reusing_one_source_with_short_cuts() -> None:
+    blueprint = _edit_timeline_blueprint()
+    assert sum(panel["duration_s"] for panel in blueprint["panels"]) != blueprint["project"]["target_duration_s"]
+    assert MODULE.validate_blueprint(blueprint) == []
+
+
+def test_edit_timeline_allows_long_shots_and_multiple_sources() -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["project"]["target_duration_s"] = 10
+    blueprint["edit_timeline"]["cuts"] = [
+        {
+            "id": "E001", "panel_id": "P001", "source_in_frame": 0, "source_out_frame": 192,
+            "in_frame": 0, "out_frame": 192, "reason": "完整保留八秒长镜",
+        },
+        {
+            "id": "E002", "panel_id": "P002", "source_in_frame": 0, "source_out_frame": 48,
+            "in_frame": 192, "out_frame": 240, "reason": "接上庭院的递笔动作",
+        },
+    ]
+    assert MODULE.validate_blueprint(blueprint) == []
+
+
+def test_edit_timeline_allows_single_frame_cut() -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["project"]["target_duration_s"] = 1 / 24
+    blueprint["edit_timeline"]["cuts"] = [
+        {
+            "id": "E001", "panel_id": "P001", "source_in_frame": 10, "source_out_frame": 11,
+            "in_frame": 0, "out_frame": 1, "reason": "单帧短切强调眼神变化",
+        }
+    ]
+    assert MODULE.validate_blueprint(blueprint) == []
+
+
+def test_blueprint_without_edit_timeline_keeps_panel_sum_check() -> None:
+    blueprint = _valid_blueprint()
+    assert "edit_timeline" not in blueprint
+    blueprint["project"]["target_duration_s"] = 2
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "project.target_duration_s" and "panel duration sum" in issue.message
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize("value", [None, [], 24, "edit"])
+def test_edit_timeline_must_be_an_object(value: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"] = value
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(issue.path == "edit_timeline" and issue.severity == "error" for issue in issues)
+    assert not any("panel duration sum" in issue.message for issue in issues)
+
+
+@pytest.mark.parametrize("fps", [0, -24, "24", None, True, float("inf"), float("nan"), 10**500])
+def test_edit_timeline_fps_must_be_positive_number(fps: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["fps"] = fps
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(issue.path == "edit_timeline.fps" and issue.severity == "error" for issue in issues)
+
+
+@pytest.mark.parametrize("cuts", [None, [], {}, "cuts", [1]])
+def test_edit_timeline_cuts_must_be_non_empty_objects(cuts: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"] = cuts
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(issue.path.startswith("edit_timeline.cuts") and issue.severity == "error" for issue in issues)
+
+
+def test_edit_timeline_keeps_original_indices_after_invalid_cut() -> None:
+    blueprint = _edit_timeline_blueprint()
+    cuts = blueprint["edit_timeline"]["cuts"]
+    cuts[1]["id"] = ""
+    cuts.insert(1, None)
+    paths = {issue.path for issue in MODULE.validate_blueprint(blueprint) if issue.severity == "error"}
+    assert paths == {"edit_timeline.cuts[1]", "edit_timeline.cuts[2].id"}
+
+
+@pytest.mark.parametrize("cut_id", [None, "", "  ", "[剪辑ID]"])
+def test_edit_timeline_requires_valid_cut_id(cut_id: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0]["id"] = cut_id
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(issue.path == "edit_timeline.cuts[0].id" and issue.severity == "error" for issue in issues)
+
+
+def test_edit_timeline_cut_ids_are_unique() -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][1]["id"] = "E001"
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(issue.path == "edit_timeline.cuts[1].id" and "duplicates" in issue.message for issue in issues)
+
+
+@pytest.mark.parametrize("panel_id", [None, "", "P999"])
+def test_edit_timeline_cut_source_must_exist(panel_id: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0]["panel_id"] = panel_id
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(issue.path == "edit_timeline.cuts[0].panel_id" and issue.severity == "error" for issue in issues)
+
+
+@pytest.mark.parametrize(
+    "field", ["source_in_frame", "source_out_frame", "in_frame", "out_frame"]
+)
+@pytest.mark.parametrize("value", [None, -1, 1.5, 1.0, True, "0"])
+def test_edit_timeline_frames_must_be_non_negative_integers(field: str, value: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0][field] = value
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == f"edit_timeline.cuts[0].{field}" and "non-negative integer" in issue.message
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize("source_out", [8, 4])
+def test_edit_timeline_source_out_must_follow_source_in(source_out: int) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0]["source_out_frame"] = source_out
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "edit_timeline.cuts[0].source_out_frame"
+        and "greater than source_in_frame" in issue.message
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize("source_out", [193, 10**400])
+def test_edit_timeline_source_cannot_exceed_panel_length(source_out: int) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0]["source_out_frame"] = source_out
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "edit_timeline.cuts[0].source_out_frame"
+        and "exceeds panel" in issue.message
+        for issue in issues
+    )
+
+
+def test_edit_timeline_out_frame_must_follow_in_frame() -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0]["out_frame"] = 0
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "edit_timeline.cuts[0].out_frame" and "greater than in_frame" in issue.message
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize(("in_frame", "out_frame"), [(1, 37), (36, 48)])
+def test_edit_timeline_first_cut_must_start_at_zero(in_frame: int, out_frame: int) -> None:
+    blueprint = _edit_timeline_blueprint()
+    cut = blueprint["edit_timeline"]["cuts"][0]
+    cut["in_frame"], cut["out_frame"] = in_frame, out_frame
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "edit_timeline.cuts[0].in_frame" and "first cut must start at frame 0" in issue.message
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize("next_in", [30, 48])
+def test_edit_timeline_cuts_must_be_contiguous(next_in: int) -> None:
+    blueprint = _edit_timeline_blueprint()
+    cut = blueprint["edit_timeline"]["cuts"][1]
+    cut["in_frame"] = next_in
+    cut["out_frame"] = next_in + 12
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "edit_timeline.cuts[1].in_frame"
+        and "must continue from the previous cut out_frame (36)" in issue.message
+        for issue in issues
+    )
+
+
+def test_edit_timeline_requires_normal_speed() -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0]["out_frame"] = 48
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "edit_timeline.cuts[0]"
+        and "normal speed" in issue.message
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize("reason", [None, "", "  ", "[切点依据]"])
+def test_edit_timeline_requires_cut_reason(reason: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["edit_timeline"]["cuts"][0]["reason"] = reason
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "edit_timeline.cuts[0].reason" and issue.severity == "error"
+        for issue in issues
+    )
+
+
+@pytest.mark.parametrize("duration", [2.001, 3, 0, -1])
+def test_edit_timeline_duration_must_equal_total_frames_over_fps(duration: object) -> None:
+    blueprint = _edit_timeline_blueprint()
+    blueprint["project"]["target_duration_s"] = duration
+    issues = MODULE.validate_blueprint(blueprint)
+    assert any(
+        issue.path == "project.target_duration_s" and "edit timeline duration" in issue.message
+        for issue in issues
+    )
+
+
+def test_edit_timeline_cli_reports_pass_and_failure(tmp_path: Path, capsys: Any) -> None:
+    path = tmp_path / "timeline.json"
+    valid = _edit_timeline_blueprint()
+    path.write_text(json.dumps(valid), encoding="utf-8")
+    assert MODULE.main([str(path), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "passed"
+
+    valid["project"]["target_duration_s"] = 3
+    path.write_text(json.dumps(valid), encoding="utf-8")
+    assert MODULE.main([str(path), "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["status"] == "failed"
+    assert any("edit timeline duration" in issue["message"] for issue in payload["issues"])
+
+
+def test_edit_coverage_follows_the_retained_event_even_across_sources() -> None:
+    draft = _edit_timeline_blueprint()
+    draft["edit_timeline"]["cuts"][1]["coverage_ids"] = ["EV001", "EV002"]
+    assert MODULE.validate_blueprint(draft) == []
+
+
+@pytest.mark.parametrize("events", [["EV001"], ["EV001", "EV002", "unknown"], [None], "EV001"])
+def test_edit_coverage_rejects_lost_or_invalid_evidence(events: object) -> None:
+    draft = _edit_timeline_blueprint()
+    draft["edit_timeline"]["cuts"][0]["coverage_ids"] = events
+    assert any(issue.path.startswith("edit_timeline") for issue in MODULE.validate_blueprint(draft))

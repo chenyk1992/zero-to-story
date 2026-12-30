@@ -43,6 +43,7 @@
 | [qwen3-tts](../.agents/skills/qwen3-tts/SKILL.md) | 本地 Qwen3-TTS 预置多语配音、声音设计与音色克隆准备 | 台词、转写与授权准备，经 Canvas 音频节点生成与听审 |
 | [voice-clone](../.agents/skills/voice-clone/SKILL.md) | MiniMax 授权参考音频转 `voice_id` | 仅在用户明确需要 MiniMax 音色克隆时调用 |
 | [canvas-workspace](../.agents/skills/canvas-workspace/SKILL.md) | 项目节点画布编辑、运行确认、结果回填与生产接续 | 唯一生产入口操作层；保存草稿不自动触发生成 |
+| [omni-prompt-writing](../.agents/skills/omni-prompt-writing/SKILL.md) | Google Flow 视频选型、提示词写改 | Gemini Omni 1.2 Flash 六种输入与操作，只写稿不执行 |
 | [google-flow-relay](../.agents/skills/google-flow-relay/SKILL.md) | Google Flow 订阅积分生成薄规则层 | 通过 gflow-cli（北极星本地插件 MCP `gflow_*` 或终端 CLI）生成、下载、收片审片，后期统一走 `lfo.media.story_edit` |
 | [control-in-app-browser](../.agents/skills/control-in-app-browser/SKILL.md) | 控制工作区内置 Chromium 浏览器标签页 | 页面快照、UID 交互、登录接管与不可逆副作用确认；只约束浏览器工具面 |
 | [douyin-publisher](../.agents/skills/douyin-publisher/SKILL.md) | 抖音、微信视频号单发或双平台发布 | 文案、上传、封面、视频号声明原创、AI 标注、立即或定时发表、分平台恢复与核验 |

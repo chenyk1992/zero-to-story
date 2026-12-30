@@ -21,7 +21,7 @@ description: 用户明确选用 Google Flow 网页订阅积分生成图片或视
 
 ## 四步精简工作流
 
-1. **准备分镜与素材**：直接通过 `canvas_read` 读取已保存的镜头规格、提示词与绑定参考素材，剥离 H3 专属标签（如 `<Subject N>`、`<Picture N>`、`retention_analysis`）并保持当前作品自身画风（严禁强加固定跨作品风格前缀）。
+1. **准备分镜与素材**：已有画布时通过 `canvas_read` 读取已保存的镜头规格、提示词与绑定参考素材，保持当前作品自身画风。视频按 [Omni 写作](../omni-prompt-writing/SKILL.md)从镜头事实直接定稿，已符合的原稿复用。`gflow_generate_video` 显式指定 `model: omni_1_2_flash`，核对模式、时长与绑定，首尾帧最长 10 秒。编辑与续写分别核对对应工具的模型支持，不可用时报告缺口，不自动换模型。图片沿用原有图像流程。
 2. **授权提交与尾帧接力**：取得一次文字授权后，用 `gflow_generate_image` / `gflow_generate_video`（或 CLI）提交已就绪镜头，指定 `out_file` 写到项目目标目录。同镜需要连续接力时用 `gflow_extend_video` 或 `gflow_edit_video`；需跨镜首帧接力时，等上游成片审片采用并提取真实尾帧后，以 `mode: i2v` 绑定首帧再提交下游镜头。
 3. **批量收片、审片与归档**：按 `gflow_get_credits` 记录余额变化；产物落到 `workspace/projects/<project_id>/flow_remake/clips/`。用 `ffprobe` 核对规格并按[故事视频验收](../zero-to-story/references/video-qc.md)做实际视听检查与采用记录；按[项目共享生产规则](../../../guides/ai-system-prompt.md)通过标准画布能力（如 `canvas_import_media` 或记录到节点 `derived_outputs`，不伪造 run）登记外部合法素材。
 4. **后期成片**：统一配音沿用 [qwen3-tts](../qwen3-tts/SKILL.md)；剪辑拼接、混音与纯字幕压制统一使用项目核心 `python -m lfo.media.story_edit`（不另写独立剪辑脚本）。

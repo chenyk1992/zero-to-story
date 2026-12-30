@@ -104,8 +104,12 @@ def _is_number(value: object) -> bool:
         return False
 
 
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _is_positive_int(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+    return _is_int(value) and value > 0
 
 
 def _state(value: object) -> bool:
@@ -1336,6 +1340,146 @@ def _validate_historical_story(
             issues.append(Issue(f"{path}.{role}", f"{event_id!r} must be mandatory coverage"))
 
 
+def _validate_edit_timeline(
+    root: Mapping[str, Any],
+    *,
+    panel_by_id: Mapping[str, Mapping[str, Any]],
+    target_duration: object,
+    issues: list[Issue],
+) -> bool:
+    """Validate the optional film timeline and report whether it is declared."""
+    if "edit_timeline" not in root:
+        return False
+    timeline = _mapping(root.get("edit_timeline"))
+    if timeline is None:
+        issues.append(Issue("edit_timeline", "must be an object"))
+        return True
+
+    fps = timeline.get("fps")
+    fps_value: float | None = None
+    if not _is_number(fps) or fps <= 0:
+        issues.append(Issue("edit_timeline.fps", "must be a positive number"))
+    else:
+        fps_value = float(fps)
+
+    cuts = timeline.get("cuts")
+    if not isinstance(cuts, list) or not cuts:
+        issues.append(Issue("edit_timeline.cuts", "must be a non-empty array"))
+        return True
+
+    seen_ids: set[str] = set()
+    previous_out: int | None = None
+    total_frames = 0
+    timeline_complete = True
+    for index, cut in enumerate(cuts):
+        path = f"edit_timeline.cuts[{index}]"
+        if not _is_mapping(cut):
+            issues.append(Issue(path, "must be an object"))
+            previous_out = None
+            timeline_complete = False
+            continue
+        cut_id = _require_text(cut, "id", path, issues)
+        if cut_id is not None:
+            if cut_id in seen_ids:
+                issues.append(Issue(f"{path}.id", f"duplicates {cut_id!r}"))
+            else:
+                seen_ids.add(cut_id)
+
+        panel_id = _require_text(cut, "panel_id", path, issues)
+        panel = panel_by_id.get(panel_id) if panel_id is not None else None
+        if panel_id is not None and panel is None:
+            issues.append(Issue(f"{path}.panel_id", f"unknown panel {panel_id!r}"))
+
+        frames: dict[str, int] = {}
+        for field in ("source_in_frame", "source_out_frame", "in_frame", "out_frame"):
+            value = cut.get(field)
+            if not _is_int(value) or value < 0:
+                issues.append(Issue(f"{path}.{field}", "must be a non-negative integer"))
+                timeline_complete = False
+            else:
+                frames[field] = value
+
+        source_in = frames.get("source_in_frame")
+        source_out = frames.get("source_out_frame")
+        in_frame = frames.get("in_frame")
+        out_frame = frames.get("out_frame")
+
+        if source_in is not None and source_out is not None:
+            if source_out <= source_in:
+                issues.append(
+                    Issue(f"{path}.source_out_frame", "must be greater than source_in_frame")
+                )
+                timeline_complete = False
+            if panel is not None and fps_value is not None:
+                duration = panel.get("duration_s")
+                if _is_number(duration):
+                    limit = float(duration) * fps_value
+                    if source_out > limit + 1e-9:
+                        issues.append(
+                            Issue(
+                                f"{path}.source_out_frame",
+                                f"exceeds panel {panel_id!r} source length "
+                                f"({duration:g}s at {fps_value:g} fps = {limit:g} frames)",
+                            )
+                        )
+
+        if in_frame is not None and out_frame is not None:
+            if out_frame <= in_frame:
+                issues.append(Issue(f"{path}.out_frame", "must be greater than in_frame"))
+                timeline_complete = False
+                previous_out = None
+            else:
+                total_frames += out_frame - in_frame
+                if index == 0:
+                    if in_frame != 0:
+                        issues.append(Issue(f"{path}.in_frame", "first cut must start at frame 0"))
+                        timeline_complete = False
+                elif previous_out is not None and in_frame != previous_out:
+                    issues.append(
+                        Issue(
+                            f"{path}.in_frame",
+                            f"must continue from the previous cut out_frame ({previous_out})",
+                        )
+                    )
+                    timeline_complete = False
+                elif previous_out is None:
+                    timeline_complete = False
+                previous_out = out_frame
+        else:
+            previous_out = None
+            timeline_complete = False
+
+        if (
+            source_in is not None
+            and source_out is not None
+            and in_frame is not None
+            and out_frame is not None
+            and source_out - source_in != out_frame - in_frame
+        ):
+            issues.append(
+                Issue(path, "must keep normal speed: source and output windows must be equal")
+            )
+            timeline_complete = False
+
+        _require_text(cut, "reason", path, issues)
+
+    if timeline_complete and fps_value is not None and _is_number(target_duration):
+        try:
+            timeline_duration = total_frames / fps_value
+            detail = f"{total_frames} frames / {fps_value:g} fps = {timeline_duration:g}s"
+        except (OverflowError, ValueError):
+            timeline_duration = math.inf
+            detail = f"{fps_value:g} fps timeline is too large to compare"
+        if not math.isclose(timeline_duration, target_duration, rel_tol=0, abs_tol=1e-9):
+            issues.append(
+                Issue(
+                    "project.target_duration_s",
+                    f"must equal the edit timeline duration ({detail})",
+                )
+            )
+    return True
+
+
 def validate_blueprint(document: object, *, history: bool = False) -> list[Issue]:
     """Return all creative preflight issues in ``document``.
 
@@ -1444,16 +1588,48 @@ def validate_blueprint(document: object, *, history: bool = False) -> list[Issue
         issues=issues,
     )
 
-    durations = [panel.get("duration_s") for panel in ordered_panels if _is_number(panel.get("duration_s"))]
-    if _is_number(target_duration) and durations and not math.isclose(
-        sum(durations), target_duration, rel_tol=0, abs_tol=0.01
-    ):
-        issues.append(
-            Issue(
-                "project.target_duration_s",
-                f"must equal the panel duration sum ({sum(durations):g}s)",
+    has_edit_timeline = _validate_edit_timeline(
+        root,
+        panel_by_id=panel_by_id,
+        target_duration=target_duration,
+        issues=issues,
+    )
+    timeline = _mapping(root.get("edit_timeline"))
+    cuts = timeline.get("cuts") if timeline else None
+    if isinstance(cuts, list) and any(_is_mapping(cut) and "coverage_ids" in cut for cut in cuts):
+        retained: set[str] = set()
+        for index, cut in enumerate(cuts):
+            if not _is_mapping(cut):
+                continue
+            path = f"edit_timeline.cuts[{index}].coverage_ids"
+            events = cut.get("coverage_ids", [])
+            if not isinstance(events, list):
+                issues.append(Issue(path, "must be an array of event IDs"))
+                continue
+            for event_id in events:
+                if not isinstance(event_id, str) or event_id not in coverage_by_id:
+                    issues.append(Issue(path, f"unknown event {event_id!r}"))
+                else:
+                    retained.add(event_id)
+        for event_id, event in coverage_by_id.items():
+            priority = event.get("priority")
+            if isinstance(priority, str) and priority in MANDATORY_PRIORITIES and event_id not in retained:
+                issues.append(Issue("edit_timeline.cuts", f"missing mandatory event {event_id!r}"))
+    if not has_edit_timeline:
+        durations = [
+            panel.get("duration_s")
+            for panel in ordered_panels
+            if _is_number(panel.get("duration_s"))
+        ]
+        if _is_number(target_duration) and durations and not math.isclose(
+            sum(durations), target_duration, rel_tol=0, abs_tol=0.01
+        ):
+            issues.append(
+                Issue(
+                    "project.target_duration_s",
+                    f"must equal the panel duration sum ({sum(durations):g}s)",
+                )
             )
-        )
 
     return issues
 
